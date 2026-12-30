@@ -59,8 +59,8 @@ const PAGE_TEXTS = [
   'Se qualcosa non funziona, puoi dircelo in due modi.',
   'Non scrivere nomi di studenti o docenti, pseudonimi né password, nemmeno nelle immagini.',
   'Scrinium è un progetto di Onlitest APS, associazione di docenti e studenti senza scopo di lucro. Con la piattaforma Onlitest le scuole creano, somministrano e correggono verifiche online, anche come prove comuni per più classi.',
-  'Sapere chi usa il programma ci aiuta a decidere su che cosa lavorare nei prossimi sviluppi. Scrinium non ci comunica nulla da solo: se ti va, scrivici tu.',
-  'Si apre il tuo programma di posta con un messaggio da completare. Non scrivere nomi di studenti né pseudonimi.',
+  'Sapere chi usa il programma ci aiuta a decidere su che cosa lavorare nei prossimi sviluppi. Scrinium non ci comunica nulla da solo: se ti va, diccelo tu.',
+  'È breve e si apre nel browser. Non scrivere nomi di studenti né pseudonimi.',
 ];
 const CARD_TEXT =
   "L'associazione che sviluppa Scrinium offre alle scuole anche una piattaforma per creare, somministrare e correggere verifiche online. Se usi Scrinium faccelo sapere: ci aiuta a decidere i prossimi sviluppi.";
@@ -68,21 +68,8 @@ const SCHOOL_PANEL = 'Scuola e anno scolastico';
 const PEOPLE_PANEL = 'Persone';
 const PANELS = [SCHOOL_PANEL, PEOPLE_PANEL, 'Iniziative IA', 'Ricerca pseudonimo'];
 const TEACHERS_LINK = 'Vai alla gestione degli utenti';
-interface Email {
-  subject: string;
-  body: string;
-}
-const USAGE_EMAIL: Email = {
-  subject: 'Usiamo Scrinium',
-  body: [
-    'Buongiorno, nella nostra scuola usiamo Scrinium.',
-    '',
-    'Scuola:',
-    'Città:',
-    'Suggerimenti:',
-  ].join('\r\n'),
-};
-const ERROR_EMAIL: Email = {
+const USAGE_FORM = 'https://scrinium.onlitest.it/usiamo-scrinium/';
+const ERROR_EMAIL = {
   subject: 'Errore in Scrinium',
   body: [
     'Che cosa succede:',
@@ -196,14 +183,13 @@ async function expectSite(site: Locator, url: string): Promise<void> {
 /** The email to complete, with nothing taken from the app. */
 async function expectEmail(
   email: Locator,
-  expected: Email,
-  to = 'scuole@onlitest.it',
+  expected: { subject: string; body: string },
 ): Promise<void> {
   const href = (await email.getAttribute('href')) ?? '';
   expect(href).not.toContain('+');
   expect(href).not.toContain("'");
   const [address, query = ''] = href.split('?');
-  expect(address).toBe(`mailto:${to}`);
+  expect(address).toBe('mailto:scrinium@onlitest.it');
   const parameters = query.split('&').map((p) => p.split('='));
   expect(
     Object.fromEntries(parameters.map(([name, value]) => [name, decodeURIComponent(value ?? '')])),
@@ -222,7 +208,7 @@ async function serverVersion(): Promise<string> {
 async function expectReportSection(page: Page): Promise<void> {
   const byEmail = link(page, REPORT_BY_EMAIL);
   const onGitHub = link(page, REPORT_ON_GITHUB);
-  await expectEmail(byEmail, ERROR_EMAIL, 'scrinium@onlitest.it');
+  await expectEmail(byEmail, ERROR_EMAIL);
   await expectSite(onGitHub, 'https://github.com/onlitest/scrinium/issues/new/choose');
   const ways = page
     .getByRole('list')
@@ -248,7 +234,7 @@ async function expectAboutContent(page: Page): Promise<void> {
   await expectSite(link(page, "Guide all'uso"), 'https://scrinium.onlitest.it/docs/');
   await expectSite(link(page, 'Codice sorgente su GitHub'), 'https://github.com/onlitest/scrinium');
   await expectSite(link(page, 'Onlitest per le scuole'), 'https://www.onlitest.it/scuole/');
-  await expectEmail(link(page, 'Scrivi a scuole@onlitest.it'), USAGE_EMAIL);
+  await expectSite(link(page, 'Compila il modulo sul sito'), USAGE_FORM);
   await expectReportSection(page);
 }
 
@@ -266,7 +252,7 @@ async function expectCard(page: Page): Promise<void> {
   ).toBeVisible();
   await expect(card(page)).toContainText(CARD_TEXT);
   await expect(link(card(page), 'Scopri di più')).toHaveAttribute('href', /^\/informazioni$/);
-  await expectEmail(link(card(page), 'Facci sapere che usi Scrinium'), USAGE_EMAIL);
+  await expectSite(link(card(page), 'Facci sapere che usi Scrinium'), USAGE_FORM);
   await expect(button(card(page), 'Non mostrare più')).toBeVisible();
   await expectLastAfter(h1(page), card(page));
 }

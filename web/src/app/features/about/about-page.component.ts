@@ -3,13 +3,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, map } from 'rxjs';
 import { HealthService } from '../../core/health.service';
 import {
-  CONTACT_MAILTO,
   GUIDES_URL,
   ISSUE_EMAIL,
   ISSUE_MAILTO,
   ISSUE_URL,
   SCHOOLS_URL,
   SOURCE_URL,
+  USAGE_URL,
 } from '../../core/links';
 import { ExternalLinkDirective } from '../../shared/external-link.directive';
 
@@ -65,12 +65,11 @@ import { ExternalLinkDirective } from '../../shared/external-link.directive';
       <h2 id="about-contact">Facci sapere che usi Scrinium</h2>
       <p>
         Sapere chi usa il programma ci aiuta a decidere su che cosa lavorare nei prossimi sviluppi.
-        Scrinium non ci comunica nulla da solo: se ti va, scrivici tu.
+        Scrinium non ci comunica nulla da solo: se ti va, diccelo tu.
       </p>
-      <p><a appExternalLink [href]="contact">Scrivi a scuole&#64;onlitest.it</a></p>
+      <p><a appExternalLink [href]="usage">Compila il modulo sul sito</a></p>
       <p class="hint">
-        Si apre il tuo programma di posta con un messaggio da completare. Non scrivere nomi di
-        studenti né pseudonimi.
+        È breve e si apre nel browser. Non scrivere nomi di studenti né pseudonimi.
       </p>
     </section>
   `,
@@ -100,7 +99,7 @@ export class AboutPageComponent {
   protected readonly issueAddress = ISSUE_EMAIL;
   protected readonly issueEmail = ISSUE_MAILTO;
   protected readonly schools = SCHOOLS_URL;
-  protected readonly contact = CONTACT_MAILTO;
+  protected readonly usage = USAGE_URL;
 
   /** Undefined until known; the page works without it. */
   protected readonly version = toSignal(

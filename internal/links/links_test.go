@@ -17,16 +17,12 @@ const (
 	schools = "https://www.onlitest.it/scuole/"
 	guides  = "https://scrinium.onlitest.it/docs/"
 	guide   = guides + "guide/studenti-e-classi/"
-	email   = "mailto:scuole@onlitest.it"
-	// The email of the app: encoded as encodeURIComponent does, lines separated by CRLF.
-	appEmail = email + "?subject=Usiamo%20Scrinium" +
-		"&body=Buongiorno%2C%20nella%20nostra%20scuola%20usiamo%20Scrinium.%0D%0A%0D%0A" +
-		"Scuola%3A%0D%0ACitt%C3%A0%3A%0D%0ASuggerimenti%3A"
-	issue = source + "/issues/new/choose"
-	// The email that reports an error: as above, with the apostrophe as %27,
-	// which encodeURIComponent would leave as it is.
-	issueAddress = "mailto:scrinium@onlitest.it"
-	issueEmail   = issueAddress + "?subject=Errore%20in%20Scrinium" +
+	email   = "mailto:scrinium@onlitest.it"
+	issue   = source + "/issues/new/choose"
+	usage   = "https://scrinium.onlitest.it/usiamo-scrinium/"
+	// The email that reports an error: encoded as encodeURIComponent does, lines
+	// separated by CRLF, but with the apostrophe as %27.
+	issueEmail = email + "?subject=Errore%20in%20Scrinium" +
 		"&body=Che%20cosa%20succede%3A%0D%0A%0D%0AChe%20cosa%20stavi%20facendo%3A%0D%0A%0D%0A" +
 		"Windows%2C%20macOS%20o%20server%20d%27istituto%3A%0D%0A" +
 		"Versione%20(%C3%A8%20nella%20pagina%20Informazioni)%3A"
@@ -113,13 +109,12 @@ func TestAllowed(t *testing.T) {
 		"source code":                 source,
 		"Onlitest for schools":        schools,
 		"email address alone":         email,
-		"email of the app":            appEmail,
+		"form for the schools":        usage,
 		"error report on GitHub":      issue,
 		"error report by email":       issueEmail,
-		"address of the reports":      issueAddress,
-		"subject only":                email + "?subject=Usiamo%20Scrinium",
+		"subject only":                email + "?subject=Errore%20in%20Scrinium",
 		"body only":                   email + "?body=Buongiorno",
-		"body before subject":         email + "?body=Buongiorno&subject=Usiamo%20Scrinium",
+		"body before subject":         email + "?body=Buongiorno&subject=Errore%20in%20Scrinium",
 		"encoded ampersand in a text": email + "?subject=Scuola%20A%26cc%3DB",
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -193,6 +188,17 @@ func TestNotAllowed(t *testing.T) {
 		"contacts, no fragment": "https://scrinium.onlitest.it/contatti/",
 		"contacts, over http":   "http://scrinium.onlitest.it/contatti/#errori",
 
+		// Near the form for the schools.
+		"form, over http":     "http://scrinium.onlitest.it/usiamo-scrinium/",
+		"form, no slash":      strings.TrimSuffix(usage, "/"),
+		"form, query":         usage + "?scuola=x",
+		"form, empty query":   usage + "?",
+		"form, fragment":      usage + "#x",
+		"form, longer path":   usage + "x/",
+		"form, www":           "https://www.onlitest.it/usiamo-scrinium/",
+		"form, www subdomain": "https://www.scrinium.onlitest.it/usiamo-scrinium/",
+		"form, space after":   usage + " ",
+
 		// Near the guides.
 		"guides over http":         "http://scrinium.onlitest.it/docs/",
 		"guides without slash":     "https://scrinium.onlitest.it/docs",
@@ -238,43 +244,45 @@ func TestNotAllowed(t *testing.T) {
 		"tab inside":                 "https://www.onlitest.it/\tscuole/",
 		"NUL after":                  source + "\x00",
 		"DEL after":                  source + "\x7f",
-		"mailto in capitals":         "MAILTO:scuole@onlitest.it",
-		"recipient in capitals":      "mailto:Scuole@onlitest.it",
+		"mailto in capitals":         "MAILTO:scrinium@onlitest.it",
+		"recipient in capitals":      "mailto:Scrinium@onlitest.it",
 		"parameter in capitals":      email + "?SUBJECT=x",
 		"space before mailto":        " " + email,
-		"space before recipient":     "mailto: scuole@onlitest.it",
+		"space before recipient":     "mailto: scrinium@onlitest.it",
 		"space after recipient":      email + " ",
 		"line feed after email":      email + "\n",
-		"space in the subject":       email + "?subject=Usiamo Scrinium",
+		"space in the subject":       email + "?subject=Errore in Scrinium",
 		"CRLF in the body":           email + "?body=a\r\nb",
 		"NUL in the body":            email + "?body=a\x00b",
-		"space after the query":      appEmail + " ",
-		"line feed after a query":    appEmail + "\n",
+		"space after the query":      issueEmail + " ",
+		"line feed after a query":    issueEmail + "\n",
 		"raw apostrophe in the body": strings.Replace(issueEmail, "%27", "'", 1),
 		"space before a parameter":   email + "? subject=x",
 
 		// Other recipients.
-		"other recipient":              "mailto:x@example.org",
-		"no recipient":                 "mailto:",
-		"no recipient, with a subject": "mailto:?subject=x",
-		"other user of the domain":     "mailto:info@onlitest.it",
-		"recipient with a suffix":      email + ".example.org",
-		"second recipient":             email + ",x@example.org",
-		"second recipient, encoded":    email + "%2Cx@example.org",
-		"second recipient, semicolon":  email + ";x@example.org",
-		"mailto with slashes":          "mailto://scuole@onlitest.it",
-		"cc":                           email + "?cc=x@example.org",
-		"bcc":                          email + "?bcc=x@example.org",
-		"to":                           email + "?to=x@example.org",
-		"cc after the subject":         email + "?subject=x&cc=x@example.org",
-		"bcc after the app's email":    appEmail + "&bcc=x@example.org",
-		"cc after the error report":    issueEmail + "&cc=x@example.org",
-		"both recipients":              issueAddress + ",scuole@onlitest.it",
-		"report, recipient suffix":     issueAddress + ".example.org?subject=x",
-		"to before the subject":        email + "?to=x@example.org&subject=x",
-		"cc in capitals":               email + "?CC=x@example.org",
-		"cc, encoded name":             email + "?%63c=x@example.org",
-		"cc after an HTML ampersand":   email + "?subject=x&amp;cc=x@example.org",
+		"other recipient":                "mailto:x@example.org",
+		"no recipient":                   "mailto:",
+		"no recipient, with a subject":   "mailto:?subject=x",
+		"former recipient":               "mailto:scuole@onlitest.it",
+		"former recipient, with a query": "mailto:scuole@onlitest.it?subject=Usiamo%20Scrinium&body=Scuola%3A",
+		"former recipient, second":       email + ",scuole@onlitest.it",
+		"other user of the domain":       "mailto:info@onlitest.it",
+		"recipient with a suffix":        email + ".example.org",
+		"second recipient":               email + ",x@example.org",
+		"second recipient, encoded":      email + "%2Cx@example.org",
+		"second recipient, semicolon":    email + ";x@example.org",
+		"mailto with slashes":            "mailto://scrinium@onlitest.it",
+		"cc":                             email + "?cc=x@example.org",
+		"bcc":                            email + "?bcc=x@example.org",
+		"to":                             email + "?to=x@example.org",
+		"cc after the subject":           email + "?subject=x&cc=x@example.org",
+		"bcc after the app's email":      issueEmail + "&bcc=x@example.org",
+		"cc after the error report":      issueEmail + "&cc=x@example.org",
+		"recipient suffix, with a query": email + ".example.org?subject=x",
+		"to before the subject":          email + "?to=x@example.org&subject=x",
+		"cc in capitals":                 email + "?CC=x@example.org",
+		"cc, encoded name":               email + "?%63c=x@example.org",
+		"cc after an HTML ampersand":     email + "?subject=x&amp;cc=x@example.org",
 
 		// Other parameters and malformed queries.
 		"attachment":               email + "?attach=/etc/passwd",

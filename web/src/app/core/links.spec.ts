@@ -1,6 +1,5 @@
 // Spec: docs/specs/informazioni.md §2.4 and §3.
 import {
-  CONTACT_MAILTO,
   GUIDES,
   GUIDES_URL,
   type GuideName,
@@ -9,6 +8,7 @@ import {
   ISSUE_URL,
   SCHOOLS_URL,
   SOURCE_URL,
+  USAGE_URL,
 } from './links';
 
 /** The recipient, the parameters in order and whatever follows a second «?». */
@@ -55,34 +55,8 @@ describe('links', () => {
     expect(ISSUE_URL).toBe('https://github.com/onlitest/scrinium/issues/new/choose');
   });
 
-  describe('CONTACT_MAILTO', () => {
-    const { address, rest, parameters } = parseMailto(CONTACT_MAILTO);
-
-    it('writes to scuole@onlitest.it only, with a subject and a body', () => {
-      expect(address).toBe('mailto:scuole@onlitest.it');
-      expect(rest).toEqual([]);
-      expect(parameters.map(([name]) => name).sort()).toEqual(['body', 'subject']);
-    });
-
-    it('has the subject and the body to complete, in lines separated by CRLF', () => {
-      const values = Object.fromEntries(parameters);
-      expect(values['subject']).toBe('Usiamo Scrinium');
-      expect(values['body']).toBe(
-        [
-          'Buongiorno, nella nostra scuola usiamo Scrinium.',
-          '',
-          'Scuola:',
-          'Città:',
-          'Suggerimenti:',
-        ].join('\r\n'),
-      );
-    });
-
-    it('encodes the spaces as %20, never as +', () => {
-      expect(CONTACT_MAILTO).not.toContain('+');
-      expect(CONTACT_MAILTO).toContain('subject=Usiamo%20Scrinium');
-      expect(CONTACT_MAILTO).toMatch(/^[\x21-\x7e]+$/);
-    });
+  it('has the exact address of the form for the schools, without parameters', () => {
+    expect(USAGE_URL).toBe('https://scrinium.onlitest.it/usiamo-scrinium/');
   });
 
   describe('ISSUE_MAILTO', () => {

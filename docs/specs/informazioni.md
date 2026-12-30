@@ -47,9 +47,9 @@ Per tutti gli utenti con la sessione aperta, anche se aspettano ancora le chiavi
    per più classi.» Link «Onlitest per le scuole».
 4. **Facci sapere che usi Scrinium.** «Sapere chi usa il programma ci aiuta a
    decidere su che cosa lavorare nei prossimi sviluppi. Scrinium non ci comunica
-   nulla da solo: se ti va, scrivici tu.» Link «Scrivi a scuole@onlitest.it» e,
-   sotto, «Si apre il tuo programma di posta con un messaggio da completare. Non
-   scrivere nomi di studenti né pseudonimi.»
+   nulla da solo: se ti va, diccelo tu.» Link «Compila il modulo sul sito» e,
+   sotto, «È breve e si apre nel browser. Non scrivere nomi di studenti né
+   pseudonimi.»
 
 ### 2.3 Riquadro nella dashboard
 
@@ -58,7 +58,7 @@ con titolo `h2` «Conosci Onlitest APS?». Testo: «L'associazione che sviluppa
 Scrinium offre alle scuole anche una piattaforma per creare, somministrare e
 correggere verifiche online. Se usi Scrinium faccelo sapere: ci aiuta a decidere i
 prossimi sviluppi.» Link «Scopri di più» a `/informazioni`, link «Facci sapere che
-usi Scrinium» (la stessa email di §2.2), pulsante «Non mostrare più».
+usi Scrinium» (lo stesso modulo di §2.2), pulsante «Non mostrare più».
 
 Posizione, con la barra laterale di fianco alla pagina (finestra larga almeno
 48rem): se il contenuto della dashboard lascia spazio, il riquadro è ancorato in
@@ -109,21 +109,17 @@ errore», che apre la spiegazione dei due modi sul sito, e «Scrinium su GitHub�
 | Onlitest per le scuole | `https://www.onlitest.it/scuole/` |
 | Guide all'uso | `https://scrinium.onlitest.it/docs/` |
 | Una guida di §2.4 | `https://scrinium.onlitest.it/docs/guide/<guida>/` |
-| Email | `mailto:scuole@onlitest.it` con oggetto «Usiamo Scrinium» e corpo da completare |
+| Modulo «Usiamo Scrinium» | `https://scrinium.onlitest.it/usiamo-scrinium/` |
 | Errore, per email | `mailto:scrinium@onlitest.it` con oggetto «Errore in Scrinium» e corpo da completare |
 | Errore, su GitHub | `https://github.com/onlitest/scrinium/issues/new/choose` |
 | Errore, spiegazione sul sito | `https://scrinium.onlitest.it/contatti/#errori`, solo dal menu «Help» |
 
-Corpo delle email, righe separate da CRLF, senza alcun dato preso dall'app:
-
-- **uso:** «Buongiorno, nella nostra scuola usiamo Scrinium.», riga vuota,
-  «Scuola:», «Città:», «Suggerimenti:»;
-- **errore:** «Che cosa succede:», riga vuota, «Che cosa stavi facendo:», riga
-  vuota, «Windows, macOS o server d'istituto:», «Versione (è nella pagina
-  Informazioni):».
+Corpo dell'email, righe separate da CRLF, senza alcun dato preso dall'app: «Che cosa
+succede:», riga vuota, «Che cosa stavi facendo:», riga vuota, «Windows, macOS o
+server d'istituto:», «Versione (è nella pagina Informazioni):».
 
 Oggetto e corpo sono codificati con `%20` per gli spazi, mai `+`, e `%27` per
-l'apostrofo. L'email sull'uso sarà sostituita da una pagina web quando ci sarà.
+l'apostrofo. Il modulo si apre vuoto: l'indirizzo non ha parametri.
 
 I siti si aprono in un'altra scheda, con `rel="noopener noreferrer"`; l'email non
 apre schede. Nell'app desktop, dove la webview non apre né siti né posta, il clic
@@ -132,7 +128,7 @@ chiama `main.Desktop.OpenLink(url)`, che usa il browser o la posta del sistema.
 `OpenLink` rifiuta ogni indirizzo che non sia in tabella: la pagina non può far
 aprire altro. Il controllo è `links.Allowed(url string) bool` in `internal/links`:
 vero solo per gli indirizzi `https` esatti che le pagine usano, con le guide elencate
-una per una, e per `mailto:scuole@onlitest.it` e `mailto:scrinium@onlitest.it`, da
+una per una, e per `mailto:scrinium@onlitest.it`, da
 solo o seguito da `?` con soli parametri `subject` e `body`. Falso per altri
 schemi, altri domini, altri destinatari (anche in `cc`, `bcc` o `to`), maiuscole o
 spazi aggiunti, caratteri di controllo, apostrofi non codificati e query malformate.
@@ -140,7 +136,7 @@ spazi aggiunti, caratteri di controllo, apostrofi non codificati e query malform
 ### Contratti web
 
 - `web/src/app/core/links.ts`: costanti `SOURCE_URL`, `SCHOOLS_URL`,
-  `CONTACT_MAILTO`, `ISSUE_URL`, `ISSUE_EMAIL`,
+  `USAGE_URL`, `ISSUE_URL`, `ISSUE_EMAIL`,
   `ISSUE_MAILTO`, `GUIDES_URL`; `GUIDES`, oggetto guida → titolo con una riga
   `'<guida>': '<titolo>'` per guida; tipo `GuideName`; `guideUrl(guide)`.
 - `internal/links`: `Guides() []string`, gli indirizzi delle guide; `GuidesHome`;

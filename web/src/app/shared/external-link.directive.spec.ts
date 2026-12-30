@@ -4,7 +4,8 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { ExternalLinkDirective } from './external-link.directive';
 
 const SITE = 'https://www.onlitest.it/scuole/';
-const EMAIL = 'mailto:scuole@onlitest.it?subject=Usiamo%20Scrinium&body=Scuola%3A%0D%0A';
+const EMAIL =
+  'mailto:scrinium@onlitest.it?subject=Errore%20in%20Scrinium&body=Che%20cosa%20succede%3A%0D%0A';
 
 @Component({
   selector: 'app-link-host',

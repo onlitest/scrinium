@@ -37,6 +37,7 @@ versione e la usa come testo della release.
   «Informazioni» e dal menu dell'app desktop.
 - Segnalazione degli errori per email o su GitHub, dalla pagina «Informazioni» e dal
   menu dell'app desktop.
+- «Facci sapere che usi Scrinium» apre il modulo sul sito.
 - Una nuova password deve avere anche una maiuscola, una minuscola e un numero. Le
   password già scelte continuano a funzionare.
 - Conferma prima di uscire dalla pagina, o di chiudere l'app, con un foglio di

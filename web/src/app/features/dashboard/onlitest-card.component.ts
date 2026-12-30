@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CONTACT_MAILTO } from '../../core/links';
+import { USAGE_URL } from '../../core/links';
 import { SessionService } from '../../core/session/session.service';
 import { ExternalLinkDirective } from '../../shared/external-link.directive';
 import { OnlitestCardStore } from './onlitest-card.store';
@@ -28,7 +28,7 @@ import { OnlitestCardStore } from './onlitest-card.store';
         </p>
         <div class="links">
           <a routerLink="/informazioni">Scopri di più</a>
-          <a appExternalLink [href]="contact">Facci sapere che usi Scrinium</a>
+          <a appExternalLink [href]="usage">Facci sapere che usi Scrinium</a>
           <button class="btn btn-secondary" type="button" (click)="hide()">Non mostrare più</button>
         </div>
       </section>
@@ -60,7 +60,7 @@ export class OnlitestCardComponent {
   /** Emitted when the user hides the card, and with it the focused button. */
   readonly hidden = output<void>();
 
-  protected readonly contact = CONTACT_MAILTO;
+  protected readonly usage = USAGE_URL;
   protected readonly visible = computed(() => {
     const id = this.session.session()?.user.id;
     return !!id && !this.dismissed() && !this.store.isHidden(id);

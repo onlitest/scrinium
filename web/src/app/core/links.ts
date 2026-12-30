@@ -7,6 +7,9 @@ export const SOURCE_URL = 'https://github.com/onlitest/scrinium';
 export const ISSUE_URL = `${SOURCE_URL}/issues/new/choose`;
 export const SCHOOLS_URL = 'https://www.onlitest.it/scuole/';
 
+/** «Usiamo Scrinium»: the form on the site for those who want to tell us. */
+export const USAGE_URL = 'https://scrinium.onlitest.it/usiamo-scrinium/';
+
 /** Index of the guides on the site. */
 export const GUIDES_URL = 'https://scrinium.onlitest.it/docs/';
 
@@ -28,33 +31,21 @@ export type GuideName = keyof typeof GUIDES;
 /** Address of a guide: fixed, never with data of the app. */
 export const guideUrl = (guide: GuideName): string => `${GUIDES_URL}guide/${guide}/`;
 
-/** An email to complete. The apostrophe is encoded too: `internal/links` refuses it as it is. */
-const mailto = (to: string, subject: string, body: readonly string[]): string => {
-  const encode = (text: string) => encodeURIComponent(text).replaceAll("'", '%27');
-  return `mailto:${to}?subject=${encode(subject)}&body=${encode(body.join('\r\n'))}`;
-};
-
-/**
- * «Facci sapere che usi Scrinium», until there is a web page for it. To be
- * completed by the user: nothing here comes from the app's data.
- */
-export const CONTACT_MAILTO = mailto('scuole@onlitest.it', 'Usiamo Scrinium', [
-  'Buongiorno, nella nostra scuola usiamo Scrinium.',
-  '',
-  'Scuola:',
-  'Città:',
-  'Suggerimenti:',
-]);
-
 /** Also written in the page, for those who read their mail in the browser. */
 export const ISSUE_EMAIL = 'scrinium@onlitest.it';
 
-/** Report of an error, for those without a GitHub account. */
-export const ISSUE_MAILTO = mailto(ISSUE_EMAIL, 'Errore in Scrinium', [
+/** The apostrophe is encoded too: `internal/links` refuses it as it is. */
+const encode = (text: string): string => encodeURIComponent(text).replaceAll("'", '%27');
+
+/** To be completed by the user: nothing here comes from the app's data. */
+const ISSUE_BODY = [
   'Che cosa succede:',
   '',
   'Che cosa stavi facendo:',
   '',
   "Windows, macOS o server d'istituto:",
   'Versione (è nella pagina Informazioni):',
-]);
+].join('\r\n');
+
+/** Report of an error, for those without a GitHub account. */
+export const ISSUE_MAILTO = `mailto:${ISSUE_EMAIL}?subject=${encode('Errore in Scrinium')}&body=${encode(ISSUE_BODY)}`;
