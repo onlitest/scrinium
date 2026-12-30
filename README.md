@@ -12,12 +12,12 @@ Gestore open source della **tabella di transcodifica** prevista dal DM 215/2026
 usa un sistema di intelligenza artificiale a scuola, senza che quel legame esca
 mai dal Dominio A della scuola.
 
-> **Stato:** in sviluppo (fase 1, servizio locale). Ci sono primo avvio, anni e
+> **Stato:** beta (fase 1, servizio locale). Ci sono primo avvio, anni e
 > studenti, iniziative e credenziali, docenti, abilitazioni, ricerca,
 > backup, ripristino, recupero dell'accesso, rotazione delle chiavi, chiusura
 > dell'anno, verbali, cambio della password e riattivazione dei docenti,
 > consultazione del registro, verifica dell'integrità e ancoraggio con
-> OpenTimestamps, fascicolo dell'iniziativa. Mancano tra l'altro gli installer firmati.
+> OpenTimestamps, fascicolo dell'iniziativa. L'installer per Windows non è ancora firmato.
 
 ## Garanzie di progetto
 
