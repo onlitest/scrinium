@@ -17,7 +17,7 @@ categories:
   - compliance-management
   - it-security
 
-developmentStatus: development
+developmentStatus: beta
 softwareType: "standalone/desktop"
 
 intendedAudience:
