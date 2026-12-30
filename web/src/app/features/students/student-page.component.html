@@ -1,0 +1,92 @@
+<p><a routerLink="/studenti">Torna agli studenti</a></p>
+
+@switch (state()) {
+  @case ('loading') {
+    <p role="status">Caricamento e decifratura…</p>
+  }
+  @case ('not-found') {
+    <p class="alert" role="alert">Studente non trovato.</p>
+  }
+  @case ('error') {
+    <p class="alert" role="alert">Non è stato possibile caricare lo studente.</p>
+    <button class="btn btn-secondary" type="button" (click)="load()">Riprova</button>
+  }
+  @case ('ready') {
+    <header class="page-head">
+      <h1>{{ name() }}</h1>
+      <p class="sub">{{ classes() }}</p>
+      <div class="toolbar">
+        <button class="btn btn-secondary" type="button" (click)="edit()">Modifica</button>
+      </div>
+    </header>
+    @if (editError()) {
+      <p class="alert" role="alert">{{ editError() }}</p>
+    }
+    @if (profile().email || profile().external_id) {
+      <dl class="contacts">
+        @if (profile().email; as email) {
+          <div>
+            <dt>Mail</dt>
+            <dd>{{ email }}</dd>
+          </div>
+        }
+        @if (profile().external_id; as code) {
+          <div>
+            <dt>Codice registro</dt>
+            <dd>{{ code }}</dd>
+          </div>
+        }
+      </dl>
+    }
+
+    <h2>Iniziative IA</h2>
+    <p>Ogni recupero di uno pseudonimo viene registrato.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Iniziativa</th>
+            <th scope="col">Stato iniziativa</th>
+            <th scope="col">Credenziale</th>
+            <th scope="col" class="act">Azioni</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.item.initiative_id) {
+            <tr>
+              <th scope="row">
+                <a [routerLink]="['/iniziative', row.item.initiative_id]">{{ row.item.name }}</a>
+              </th>
+              <td>{{ initiativeStatus[row.item.initiative_status] }}</td>
+              <td>{{ credentialStatus[row.item.credential_status] }}</td>
+              <td class="act">
+                @if (row.canRecover) {
+                  <button
+                    class="btn btn-quiet"
+                    type="button"
+                    [disabled]="lookup.busy()"
+                    (click)="openRecovery(row.item)"
+                  >
+                    Recupera pseudonimo
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="empty">Nessuna credenziale per questo anno.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-lookup-outcome (dismissed)="focusTitle()" />
+  }
+}
+
+@if (editing(); as student) {
+  <app-student-dialog [student]="student" (closed)="onEdited($event)" />
+}
+@if (recovering(); as item) {
+  <app-recover-dialog [initiative]="item.name" (closed)="onRecovery($event)" />
+}

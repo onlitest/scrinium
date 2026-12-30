@@ -1,0 +1,10 @@
+.git
+bin
+web/node_modules
+web/dist
+web/.angular
+desktop/build/bin
+internal/web/dist/*
+!internal/web/dist/.gitkeep
+*.db
+docs

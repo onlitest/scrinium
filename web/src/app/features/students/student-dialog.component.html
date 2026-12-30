@@ -1,0 +1,96 @@
+<app-modal-dialog [heading]="heading()" (dismissed)="closed.emit(false)">
+  <form (submit)="save($event)" novalidate>
+    <p class="hint">Compila almeno un campo tra cognome, nome, mail e codice registro.</p>
+    @if (emptyError()) {
+      <p class="error-box alert" id="sd-empty" role="alert">
+        Inserisci almeno uno tra cognome, nome, mail e codice registro
+      </p>
+    }
+    <div class="field">
+      <label for="sd-last">Cognome</label>
+      <input
+        id="sd-last"
+        type="text"
+        autocomplete="off"
+        [attr.aria-invalid]="invalid('last_name')"
+        [attr.aria-describedby]="emptyError() ? 'sd-empty' : null"
+        [value]="profile().last_name"
+        (input)="set('last_name', $event)"
+      />
+    </div>
+    <div class="field">
+      <label for="sd-first">Nome</label>
+      <input
+        id="sd-first"
+        type="text"
+        autocomplete="off"
+        [attr.aria-invalid]="invalid('first_name')"
+        [attr.aria-describedby]="emptyError() ? 'sd-empty' : null"
+        [value]="profile().first_name"
+        (input)="set('first_name', $event)"
+      />
+    </div>
+    <div class="field">
+      <label for="sd-email">Mail</label>
+      <input
+        id="sd-email"
+        type="email"
+        autocomplete="off"
+        [attr.aria-invalid]="invalid('email')"
+        [attr.aria-describedby]="emailError() ? 'sd-email-error' : emptyError() ? 'sd-empty' : null"
+        [value]="profile().email"
+        (input)="set('email', $event)"
+      />
+      @if (emailError()) {
+        <span id="sd-email-error" class="error"
+          >Scrivi un indirizzo mail valido, per esempio nome@scuola.it</span
+        >
+      }
+    </div>
+    <div class="field">
+      <label for="sd-ext">Codice registro</label>
+      <input
+        id="sd-ext"
+        type="text"
+        autocomplete="off"
+        [attr.aria-invalid]="invalid('external_id')"
+        [attr.aria-describedby]="emptyError() ? 'sd-empty' : 'sd-ext-hint'"
+        [value]="profile().external_id"
+        (input)="set('external_id', $event)"
+      />
+      <span id="sd-ext-hint" class="hint">Il codice dello studente nel registro elettronico.</span>
+    </div>
+
+    <div class="class-row">
+      <div class="field">
+        <label for="sd-class">Classe</label>
+        <select id="sd-class" (change)="classId.set($any($event.target).value)">
+          <option value="" [selected]="classId() === ''">Nessuna classe</option>
+          @for (c of store.classes(); track c.id) {
+            <option [value]="c.id" [selected]="classId() === c.id">{{ label(c) }}</option>
+          }
+        </select>
+      </div>
+      <button
+        class="btn btn-secondary"
+        type="button"
+        [attr.aria-expanded]="showNewClass()"
+        (click)="showNewClass.set(!showNewClass())"
+      >
+        Nuova classe
+      </button>
+    </div>
+    @if (showNewClass()) {
+      <app-class-create-form (created)="onClassCreated($event)" />
+    }
+
+    @if (saveError()) {
+      <p class="alert" role="alert">{{ saveError() }}</p>
+    }
+    <div class="actions">
+      <span class="spacer"></span>
+      <button class="btn btn-secondary" type="button" (click)="closed.emit(false)">Annulla</button>
+      <button class="btn" type="submit" [disabled]="busy()">Salva</button>
+    </div>
+  </form>
+</app-modal-dialog>

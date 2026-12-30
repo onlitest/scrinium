@@ -1,0 +1,84 @@
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0 0 1rem;
+  padding: 1rem 1.25rem;
+}
+
+.facts dt {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+section {
+  margin-top: 1.5rem;
+}
+
+.selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  margin: 1rem 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.bulk {
+  margin: 0 0 1rem;
+}
+
+.sel {
+  width: 1%;
+  text-align: center;
+}
+
+.sel input {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.act {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* The word is always written: the dot only helps to scan the column. */
+.badge::before {
+  content: '';
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--ink-soft);
+}
+
+.badge[data-status='none']::before {
+  content: none;
+}
+
+.badge[data-status='active']::before {
+  background: var(--success);
+}
+
+.badge[data-status='suspended']::before {
+  background: var(--warning-ink);
+}
+
+.badge[data-status='revoked']::before {
+  background: var(--danger);
+}

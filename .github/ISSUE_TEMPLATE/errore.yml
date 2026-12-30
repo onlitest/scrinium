@@ -1,0 +1,38 @@
+name: Errore
+description: Qualcosa non funziona come dovrebbe
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Questa pagina è pubblica.** Non scrivere nomi di studenti o docenti, pseudonimi, password o parti del database, nemmeno nelle immagini.
+  - type: textarea
+    attributes:
+      label: Che cosa succede
+      description: Se compare un messaggio, copialo.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Come si riproduce
+      description: I passi, uno per riga. Che cosa ti aspettavi?
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Come usi Scrinium
+      options: [App per Windows, App per macOS, Server d'istituto]
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Versione
+      description: È nella pagina «Informazioni».
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Dati personali
+      options:
+        - label: Ho controllato che nel testo e nelle immagini non ci siano dati di studenti o docenti
+          required: true

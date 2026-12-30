@@ -1,0 +1,147 @@
+# Specifica · Informazioni su Scrinium e Onlitest
+
+Chi usa Scrinium deve poter sapere chi lo sviluppa, che cos'altro offre e come
+scrivergli, senza che questo intralci il lavoro (US-41).
+
+## 1. Regole
+
+- Nessun tracciamento e nessuna richiesta di rete verso l'esterno: testi e
+  immagini sono dentro l'app. Un sito o la posta si aprono solo con un clic.
+- Mai una finestra a comparsa, mai sopra gli avvisi di lavoro.
+- Mai in ciò che si stampa o si consegna: tagliandi, verbali, fascicolo, scheda
+  tecnica. Lì resta solo il piè di pagina dei PDF già previsto.
+- Il nome per esteso è sempre «Onlitest APS».
+
+## 2. Interfaccia
+
+### 2.1 Firma nella barra laterale
+
+Ultimo elemento della barra, sotto «Esci e richiudi le chiavi»: link «Un progetto
+Onlitest APS» a `/informazioni`, per tutti gli utenti. Sta su **una riga sola**
+anche alla larghezza minima della barra. È testo, non il logo.
+
+### 2.2 Pagina `/informazioni`
+
+Titolo della scheda «Informazioni · Scrinium», `h1` «Informazioni su Scrinium».
+Per tutti gli utenti con la sessione aperta, anche se aspettano ancora le chiavi
+(come `/account`). Tre sezioni `h2`:
+
+1. **Il programma.** «Versione» seguita da `version` di `GET /api/v1/health`; se
+   la richiesta non riesce la riga manca, il resto della pagina resta. «Software
+   libero, con licenza EUPL-1.2.» Link «Guide all'uso» e «Codice sorgente su
+   GitHub».
+2. **Chi lo sviluppa.** «Scrinium è un progetto di Onlitest APS, associazione di
+   docenti e studenti senza scopo di lucro. Con la piattaforma Onlitest le scuole
+   creano, somministrano e correggono verifiche online, anche come prove comuni
+   per più classi.» Link «Onlitest per le scuole».
+3. **Facci sapere che usi Scrinium.** «Sapere chi usa il programma ci aiuta a
+   decidere su che cosa lavorare nei prossimi sviluppi. Scrinium non ci comunica
+   nulla da solo: se ti va, scrivici tu.» Link «Scrivi a scuole@onlitest.it» e,
+   sotto, «Si apre il tuo programma di posta con un messaggio da completare. Non
+   scrivere nomi di studenti né pseudonimi.»
+
+### 2.3 Riquadro nella dashboard
+
+Ultimo elemento della dashboard, dopo le schede, per **tutti** gli utenti. Regione
+con titolo `h2` «Conosci Onlitest APS?». Testo: «L'associazione che sviluppa
+Scrinium offre alle scuole anche una piattaforma per creare, somministrare e
+correggere verifiche online. Se usi Scrinium faccelo sapere: ci aiuta a decidere i
+prossimi sviluppi.» Link «Scopri di più» a `/informazioni`, link «Facci sapere che
+usi Scrinium» (la stessa email di §2.2), pulsante «Non mostrare più».
+
+Posizione, con la barra laterale di fianco alla pagina (finestra larga almeno
+48rem): se il contenuto della dashboard lascia spazio, il riquadro è ancorato in
+basso, con il bordo inferiore al margine della pagina (2rem dal fondo della
+finestra), e la pagina non scorre. Se lo spazio non basta viene dopo i riquadri di
+lavoro e si raggiunge scorrendo: non copre mai nulla e non resta fisso sopra il
+contenuto. Con la finestra più stretta segue sempre i riquadri di lavoro.
+
+«Non mostrare più» toglie il riquadro subito e per sempre, per quell'utente su
+quel browser o computer; gli altri utenti dello stesso computer continuano a
+vederlo. Il focus va all'`h1` della pagina. Si ricorda solo l'identificativo
+dell'utente, in `localStorage`, chiave `scrinium.onlitest-card-hidden`, come array
+JSON di stringhe. Se il valore è illeggibile o la memoria non è disponibile, il
+riquadro si mostra e il pulsante lo toglie almeno finché la pagina resta aperta.
+
+### 2.4 Guide
+
+Le pagine principali hanno accanto all'`h1` un link alla guida sul sito
+(`app-guide-link`): un punto interrogativo cerchiato. Il nome accessibile, che compare
+anche passando con il mouse, è «Guida: » e il titolo della guida.
+
+| Pagina | Guida | Titolo |
+|---|---|---|
+| Primo avvio, a ogni passo | `primo-anno` | Primo anno |
+| `/utenti` | `docenti-e-abilitazioni` | Docenti e abilitazioni |
+| `/studenti` | `studenti-e-classi` | Studenti e classi |
+| `/iniziative`, dettaglio di un'iniziativa | `iniziativa-ia` | Gestire un'iniziativa IA |
+| Nuova iniziativa e modifica, senza modello | `altra-piattaforma` | Altra piattaforma di IA |
+| Nuova iniziativa, modifica e dettaglio, con il modello Google | `google-workspace` | Google Workspace |
+| `/ricerca` | `consultare-la-tabella` | Consultare la tabella |
+| `/backup` | `backup-e-recupero` | Backup e recupero |
+| `/anno` | `chiudere-l-anno` | Chiudere l'anno |
+
+Il dettaglio di un'iniziativa da modello ha tutti e due i link: quello del modello ha
+anche il titolo visibile (`showTitle`), per distinguerli. Un modello indica la
+sua guida nel campo `guide` di `InitiativeTemplate`. I link non si stampano e non
+contengono mai dati della scuola, degli utenti o degli studenti: sono indirizzi
+fissi, senza parametri. Senza Internet la pagina funziona lo stesso.
+
+Nell'app desktop il menu «Help» ha come prima voce «Guide all'uso», poi «Scrinium
+su GitHub».
+
+## 3. Collegamenti
+
+| Nome | Indirizzo |
+|---|---|
+| Codice sorgente | `https://github.com/onlitest/scrinium` |
+| Onlitest per le scuole | `https://www.onlitest.it/scuole/` |
+| Guide all'uso | `https://scrinium.onlitest.it/docs/` |
+| Una guida di §2.4 | `https://scrinium.onlitest.it/docs/guide/<guida>/` |
+| Email | `mailto:scuole@onlitest.it` con oggetto «Usiamo Scrinium» e corpo da completare |
+
+Corpo dell'email, righe separate da CRLF, senza alcun dato preso dall'app:
+«Buongiorno, nella nostra scuola usiamo Scrinium.», riga vuota, «Scuola:»,
+«Città:», «Suggerimenti:». Oggetto e corpo sono codificati con `%20` per gli
+spazi, mai `+`. L'email sarà sostituita da una pagina web quando ci sarà.
+
+I siti si aprono in un'altra scheda, con `rel="noopener noreferrer"`; l'email non
+apre schede. Nell'app desktop, dove la webview non apre né siti né posta, il clic
+chiama `main.Desktop.OpenLink(url)`, che usa il browser o la posta del sistema.
+
+`OpenLink` rifiuta ogni indirizzo che non sia in tabella: la pagina non può far
+aprire altro. Il controllo è `links.Allowed(url string) bool` in `internal/links`:
+vero solo per gli indirizzi `https` esatti, con le guide elencate
+una per una, e per `mailto:scuole@onlitest.it`, da
+solo o seguito da `?` con soli parametri `subject` e `body`. Falso per altri
+schemi, altri domini, altri destinatari (anche in `cc`, `bcc` o `to`), maiuscole o
+spazi aggiunti, caratteri di controllo e query malformate.
+
+### Contratti web
+
+- `web/src/app/core/links.ts`: costanti `SOURCE_URL`, `SCHOOLS_URL`,
+  `CONTACT_MAILTO`, `GUIDES_URL`; `GUIDES`, oggetto guida → titolo con una riga
+  `'<guida>': '<titolo>'` per guida; tipo `GuideName`; `guideUrl(guide)`.
+- `internal/links`: `Guides() []string`, gli indirizzi delle guide; `GuidesHome`.
+  Un test confronta l'elenco con le guide di `core/links.ts`: se uno dei due cambia
+  da solo, fallisce.
+- `web/src/app/shared/guide-link.component.ts`: `GuideLinkComponent`,
+  `<app-guide-link guide="studenti-e-classi" />`.
+- `web/src/app/core/desktop/desktop-bridge.ts`: `window.go.main.Desktop.OpenLink`,
+  che chiama `Call.ByName('main.Desktop.OpenLink', url)`.
+- `web/src/app/shared/external-link.directive.ts`: `ExternalLinkDirective`,
+  standalone, su `<a appExternalLink [href]="…">`. Con il ponte annulla il clic e
+  chiama `OpenLink` con l'indirizzo; senza, lascia fare al browser.
+- `web/src/app/features/dashboard/onlitest-card.store.ts`: servizio
+  `OnlitestCardStore` con `isHidden(userId: string): boolean` e
+  `hide(userId: string): void`.
+
+## 4. Test
+
+Unitari di `internal/links`, dei quattro contratti web, e2e `17-about.spec.ts` su
+un server proprio; axe sulla pagina nuova, in tema chiaro e scuro. Casi
+obbligatori: firma su una riga; riquadro ancorato in basso in una finestra alta e
+dopo le schede, raggiungibile scorrendo, in una bassa; riquadro presente per il DS
+e per un docente, nascosto per uno solo dei due sullo stesso browser, anche dopo
+un nuovo accesso; nessuna richiesta fuori dall'origine; assente nella stampa dei
+tagliandi.

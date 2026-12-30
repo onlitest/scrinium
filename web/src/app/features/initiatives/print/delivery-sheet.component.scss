@@ -1,0 +1,67 @@
+.preview {
+  margin-top: 2rem;
+}
+
+.head {
+  margin-bottom: 1rem;
+}
+
+.head .actions {
+  margin-top: 0.75rem;
+}
+
+.hint {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+/* On screen the sheets keep the size of the paper and scroll if needed. */
+.pages {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  overflow-x: auto;
+}
+
+/* One A4 sheet: 5 slots of equal height, separated by cut lines. */
+.page {
+  --page-height: 245mm;
+  --slot-height: calc(var(--page-height) / 5);
+
+  flex: none;
+  box-sizing: content-box;
+  width: 180mm;
+  height: var(--page-height);
+  padding: 0 4mm;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  break-after: page;
+  break-inside: avoid;
+}
+
+.page:last-child {
+  break-after: auto;
+}
+
+.slot {
+  height: var(--slot-height);
+  border-bottom: 1px dashed #000;
+  break-inside: avoid;
+}
+
+@media print {
+  .preview {
+    margin: 0;
+  }
+
+  .pages {
+    display: block;
+    overflow: visible;
+  }
+
+  .page {
+    width: 100%;
+    padding: 0;
+    border: none;
+  }
+}

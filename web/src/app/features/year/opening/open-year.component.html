@@ -1,0 +1,48 @@
+<p>
+  Il foglio contiene due chiavi. La chiave di recupero esiste solo qui, perché Scrinium non la
+  salva: se perdi la password, solo questo foglio permette di riaprire i dati. La chiave dei backup
+  serve per ripristinare un backup su un altro computer.
+</p>
+
+<div class="field">
+  <label for="year-label">Anno scolastico</label>
+  <input
+    id="year-label"
+    type="text"
+    inputmode="numeric"
+    placeholder="AAAA/AAAA"
+    [attr.aria-describedby]="labelError() ? 'year-label-error' : null"
+    [attr.aria-invalid]="labelError() ? 'true' : null"
+    [readOnly]="!!opening.opened()"
+    [value]="label()"
+    (input)="label.set($any($event.target).value)"
+    (blur)="touched.set(true)"
+  />
+  @if (labelError()) {
+    <span id="year-label-error" class="error">Scrivi l'anno nella forma AAAA/AAAA</span>
+  }
+</div>
+
+@if (error()) {
+  <p class="alert" role="alert">{{ error() }}</p>
+}
+
+@if (opening.opened(); as opened) {
+  <app-recovery-sheet-check
+    [school]="school()"
+    [label]="opened.year.label"
+    [kit]="opened.kit"
+    [verify]="verify"
+    (verified)="verified.emit()"
+  />
+} @else {
+  <div class="actions">
+    <span class="spacer"></span>
+    @if (busy()) {
+      <span role="status">Generazione delle chiavi…</span>
+    }
+    <button class="btn" type="button" [disabled]="busy()" (click)="open()">
+      {{ action() }}
+    </button>
+  </div>
+}

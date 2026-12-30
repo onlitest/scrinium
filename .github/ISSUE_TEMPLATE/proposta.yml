@@ -1,0 +1,23 @@
+name: Proposta
+description: Una funzione nuova o un miglioramento
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Questa pagina è pubblica.** Non scrivere nomi di studenti o docenti, pseudonimi, password o parti del database, nemmeno nelle immagini.
+  - type: textarea
+    attributes:
+      label: Di che cosa hai bisogno
+      description: Che cosa vorresti fare, con quale ruolo (dirigente, docente, tecnico) e come fai oggi.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Come lo immagini
+  - type: checkboxes
+    attributes:
+      label: Dati personali
+      options:
+        - label: Ho controllato che nel testo e nelle immagini non ci siano dati di studenti o docenti
+          required: true

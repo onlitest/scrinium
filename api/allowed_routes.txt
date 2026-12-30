@@ -1,0 +1,158 @@
+# Exhaustive list of the allowed HTTP routes (method and chi pattern) of the
+# fully wired application. Every addition needs a security review: no route
+# may serve an AI system (Domain B) or expose the transcoding table without a
+# reason and a CONSULTAZIONE record. See docs/06-api.md and api/openapi.yaml.
+
+# System and first run (no session)
+GET /api/v1/health
+GET /api/v1/setup/status
+POST /api/v1/setup
+POST /api/v1/activation/start
+POST /api/v1/activation/{activation_id}/totp
+POST /api/v1/activation/{activation_id}/complete
+
+# Relying Party / BFF
+POST /auth/login
+POST /auth/callback
+POST /auth/logout
+GET /auth/session
+
+# Embedded OpenID Provider (only with SCRINIUM_OIDC_ISSUER empty)
+GET /oidc/.well-known/openid-configuration
+GET /oidc/authorize
+GET /oidc/authorize/callback
+POST /oidc/token
+GET /oidc/keys
+GET /oidc/end_session
+POST /oidc/login/{auth_request_id}/challenge
+POST /oidc/login/{auth_request_id}
+
+# Session required
+GET /api/v1/me/keys
+POST /api/v1/me/password/start
+POST /api/v1/me/password
+GET /api/v1/school-years
+POST /api/v1/school-years
+POST /api/v1/school-years/{school_year_id}/recovery/verify
+GET /api/v1/school-years/{school_year_id}/classes
+POST /api/v1/school-years/{school_year_id}/classes
+GET /api/v1/students
+POST /api/v1/students
+POST /api/v1/students/import
+PUT /api/v1/students/{student_id}
+POST /api/v1/audit/verify
+
+# AI initiatives and credentials (slice 2). Principals; teachers with an active
+# grant only for reading an initiative and for its credentials (slice 3). The
+# routes that return pseudonym or password envelopes (export, print) and the
+# new password write a consultation record before answering, and require
+# step-up.
+GET /api/v1/initiatives
+POST /api/v1/initiatives
+GET /api/v1/initiatives/notices
+POST /api/v1/initiatives/notices/ack
+GET /api/v1/initiatives/{initiative_id}
+PUT /api/v1/initiatives/{initiative_id}
+POST /api/v1/initiatives/{initiative_id}/suspend
+POST /api/v1/initiatives/{initiative_id}/resume
+GET /api/v1/initiatives/{initiative_id}/credentials
+POST /api/v1/initiatives/{initiative_id}/credentials
+POST /api/v1/initiatives/{initiative_id}/export
+POST /api/v1/initiatives/{initiative_id}/print
+POST /api/v1/credentials/{credential_id}/password
+POST /api/v1/credentials/{credential_id}/revoke
+POST /api/v1/credentials/{credential_id}/replace
+
+# Initiatives of a student (slice 3). Principals; teachers only see those with
+# an active grant. It returns names and statuses, never credential ids,
+# pseudonyms, indexes or passwords, so it is not a consultation.
+GET /api/v1/students/{student_id}/initiatives
+
+# Staff accounts, access keys and grants (slice 3; principal only). They carry
+# staff data and wrapped keys, never students or pseudonyms. Revocations
+# and reactivations (slice 6) require step-up.
+GET /api/v1/users
+POST /api/v1/users
+GET /api/v1/users/lock-notices
+POST /api/v1/users/lock-notices/ack
+POST /api/v1/users/{user_id}/invitation
+POST /api/v1/users/{user_id}/reactivation
+PUT /api/v1/users/{user_id}/keys
+POST /api/v1/users/{user_id}/revoke
+GET /api/v1/users/{user_id}/grants
+GET /api/v1/initiatives/{initiative_id}/grants
+POST /api/v1/initiatives/{initiative_id}/grants/review
+PUT /api/v1/initiatives/{initiative_id}/grants/{user_id}
+POST /api/v1/initiatives/{initiative_id}/grants/{user_id}/revoke
+
+# Lookup between student and pseudonym (slice 3). The only route that returns
+# both, as ciphertexts and one credential at a time: it requires step-up, an
+# active grant and a reason; the consultation is committed before the answer
+# and repeated denied attempts lock the account.
+POST /api/v1/consultations
+
+# Backup, restore, recovery and key rotation (slice 4). Backups are files on the
+# school's disk, never sent over the API. Restore and recovery need no session:
+# the first works only while no school exists, the second requires the private
+# key printed on the recovery sheet. Snapshots carry ciphertexts only, require
+# step-up and are audited before the answer.
+GET /api/v1/backups
+POST /api/v1/backups
+PUT /api/v1/backups/folder
+POST /api/v1/backups/cleanup
+POST /api/v1/restore
+POST /api/v1/restore/{restore_id}
+POST /api/v1/recovery
+POST /api/v1/recovery/{recovery_id}/prove
+POST /api/v1/recovery/{recovery_id}/totp
+POST /api/v1/recovery/{recovery_id}/complete
+POST /api/v1/school-years/{school_year_id}/recovery/prepare
+PUT /api/v1/school-years/{school_year_id}/recovery
+GET /api/v1/keys
+POST /api/v1/keys/registry/snapshot
+POST /api/v1/keys/registry/rotate
+POST /api/v1/keys/initiatives/{initiative_id}/snapshot
+POST /api/v1/keys/initiatives/{initiative_id}/rotate
+
+# Closing of a year, student cleanup and reports (slice 5). The closing snapshot
+# carries ciphertexts only, requires step-up and is audited before the answer.
+# PDFs never contain student names or pseudonyms.
+GET /api/v1/school-years/{school_year_id}/closing
+POST /api/v1/school-years/{school_year_id}/closing/snapshot
+POST /api/v1/school-years/{school_year_id}/close
+POST /api/v1/school-years/{school_year_id}/sheet-destroyed
+GET /api/v1/deletion-reports
+GET /api/v1/deletion-reports/{report_id}/pdf
+GET /api/v1/students/cleanup
+POST /api/v1/students/cleanup
+GET /api/v1/school
+PUT /api/v1/school
+GET /api/v1/initiatives/{initiative_id}/authorization
+PUT /api/v1/initiatives/{initiative_id}/authorization
+GET /api/v1/initiatives/{initiative_id}/authorization-report
+
+# Register, integrity and anchoring (slice 7; principal only). Lists and PDFs name
+# staff, initiatives and counts, never students, pseudonyms or credential ids;
+# audit values and notes stay sealed. The audit key opens only those and requires
+# step-up, as does the PDF, which is audited before the answer. Only the digest of
+# the audit log leaves the school, never through these routes.
+GET /api/v1/consultations
+POST /api/v1/consultations/export
+GET /api/v1/audit
+GET /api/v1/school-years/{school_year_id}/audit-key
+GET /api/v1/audit/anchoring
+PUT /api/v1/audit/anchoring
+GET /api/v1/audit/anchors
+GET /api/v1/audit/anchors/{anchor_id}/proof
+GET /api/v1/audit/integrity-reports
+POST /api/v1/audit/integrity-reports
+GET /api/v1/audit/integrity-reports/{report_id}/pdf
+
+# Compliance documents (slice 8; principal only): the dossier of an initiative
+# and the technical sheet of the school, as PDFs. They name staff, never students
+# or pseudonyms. Audited before the answer.
+POST /api/v1/initiatives/{initiative_id}/dossier
+POST /api/v1/technical-sheet
+
+# SPA (static files and client-side routes)
+* /*

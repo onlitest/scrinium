@@ -1,0 +1,94 @@
+<header class="page-head">
+  <h1>Studenti e classi</h1>
+  @if (store.year(); as y) {
+    <p class="sub">Anno scolastico {{ y.label }}</p>
+  }
+  <app-guide-link guide="studenti-e-classi" />
+  <div class="toolbar">
+    <button
+      class="btn"
+      type="button"
+      [disabled]="store.state() !== 'ready'"
+      (click)="openStudent()"
+    >
+      Aggiungi studente
+    </button>
+    <app-split-button label="Altre opzioni per l'importazione">
+      <button
+        main
+        class="btn btn-secondary"
+        type="button"
+        [disabled]="store.state() !== 'ready'"
+        (click)="openImport()"
+      >
+        Importa da Excel
+      </button>
+      <a class="btn btn-quiet" [href]="templateUrl" download (click)="onTemplateClick($event)"
+        >Scarica il modello Excel</a
+      >
+    </app-split-button>
+    @if (session.isPrincipal()) {
+      <button
+        class="btn btn-danger-outline"
+        type="button"
+        [disabled]="store.state() !== 'ready'"
+        (click)="openCleanup()"
+      >
+        Pulisci gli studenti
+      </button>
+    }
+  </div>
+</header>
+
+@if (downloadError()) {
+  <p class="alert" role="alert">{{ downloadError() }}</p>
+}
+
+<div role="status">
+  @if (notice()) {
+    <p class="success">{{ notice() }}</p>
+  }
+</div>
+
+@switch (store.state()) {
+  @case ('loading') {
+    <p role="status">Caricamento e decifratura degli studenti…</p>
+  }
+  @case ('no-year') {
+    <p class="notice">Non c'è un anno scolastico aperto.</p>
+  }
+  @case ('error') {
+    <p class="alert" role="alert">Non è stato possibile caricare gli studenti.</p>
+    <button class="btn btn-secondary" type="button" (click)="store.load()">Riprova</button>
+  }
+  @case ('ready') {
+    <app-student-filters-bar
+      [filters]="store.filters()"
+      [classes]="store.classes()"
+      (filtersChange)="store.setFilters($event)"
+    />
+    <h2 class="count" aria-live="polite">{{ countHeading() }}</h2>
+    <app-students-table
+      [rows]="store.pager.rows()"
+      [columns]="store.columns()"
+      [sort]="store.sort()"
+      (sortBy)="store.sortBy($event)"
+      [emptyText]="
+        store.filtersActive()
+          ? 'Nessuno studente corrisponde ai filtri'
+          : 'Nessuno studente in questo anno'
+      "
+    />
+    <app-paginator [pager]="store.pager" label="Pagine degli studenti" />
+  }
+}
+
+@if (dialog(); as d) {
+  @if (d.kind === 'student') {
+    <app-student-dialog (closed)="closeDialog()" />
+  } @else if (d.kind === 'import') {
+    <app-import-dialog (closed)="onImportClosed($event)" />
+  } @else {
+    <app-cleanup-dialog (closed)="onCleanupClosed($event)" />
+  }
+}

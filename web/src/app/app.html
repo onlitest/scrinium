@@ -1,0 +1,10 @@
+@if (!booted()) {
+  <div class="boot">
+    <app-brand kind="mark" />
+    <h1>Scrinium</h1>
+    <p role="status" aria-live="polite">Backend: {{ backend() ?? 'verifica in corso…' }}</p>
+  </div>
+}
+<router-outlet />
+<app-unlock-dialog />
+<app-leave-dialog />

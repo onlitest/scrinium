@@ -1,0 +1,50 @@
+.form {
+  /* Wide enough for the slip preview at its printed size. */
+  max-width: 47rem;
+}
+
+.narrow {
+  max-width: 22rem;
+}
+
+.accounts {
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.accounts legend {
+  padding: 0 0.4rem;
+  font-weight: 700;
+}
+
+.accounts > .hint {
+  margin: 0 0 0.5rem;
+  color: var(--ink-soft);
+}
+
+.accounts > .example {
+  margin-bottom: 1rem;
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.slip-title {
+  margin: 1rem 0 0.25rem;
+  font-weight: 600;
+}
+
+/* The slip keeps its printed size; the region scrolls on narrow screens. */
+.slip-preview {
+  overflow-x: auto;
+}
+
+.slip-paper {
+  box-sizing: content-box;
+  width: 180mm;
+  height: 49mm;
+  padding: 0 2mm;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}

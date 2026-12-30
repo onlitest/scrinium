@@ -1,0 +1,74 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, EMPTY, map } from 'rxjs';
+import { HealthService } from '../../core/health.service';
+import { CONTACT_MAILTO, GUIDES_URL, SCHOOLS_URL, SOURCE_URL } from '../../core/links';
+import { ExternalLinkDirective } from '../../shared/external-link.directive';
+
+/** `/informazioni`: the program, who develops it and how to write to them (US-41). */
+@Component({
+  selector: 'app-about-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ExternalLinkDirective],
+  template: `
+    <h1>Informazioni su Scrinium</h1>
+    <section class="card" aria-labelledby="about-program">
+      <h2 id="about-program">Il programma</h2>
+      @if (version(); as v) {
+        <p>Versione {{ v }}</p>
+      }
+      <p>Software libero, con licenza EUPL-1.2.</p>
+      <p><a appExternalLink [href]="guides">Guide all'uso</a></p>
+      <p><a appExternalLink [href]="source">Codice sorgente su GitHub</a></p>
+    </section>
+    <section class="card" aria-labelledby="about-developer">
+      <h2 id="about-developer">Chi lo sviluppa</h2>
+      <p>
+        Scrinium è un progetto di Onlitest APS, associazione di docenti e studenti senza scopo di
+        lucro. Con la piattaforma Onlitest le scuole creano, somministrano e correggono verifiche
+        online, anche come prove comuni per più classi.
+      </p>
+      <p><a appExternalLink [href]="schools">Onlitest per le scuole</a></p>
+    </section>
+    <section class="card" aria-labelledby="about-contact">
+      <h2 id="about-contact">Facci sapere che usi Scrinium</h2>
+      <p>
+        Sapere chi usa il programma ci aiuta a decidere su che cosa lavorare nei prossimi sviluppi.
+        Scrinium non ci comunica nulla da solo: se ti va, scrivici tu.
+      </p>
+      <p><a appExternalLink [href]="contact">Scrivi a scuole&#64;onlitest.it</a></p>
+      <p class="hint">
+        Si apre il tuo programma di posta con un messaggio da completare. Non scrivere nomi di
+        studenti né pseudonimi.
+      </p>
+    </section>
+  `,
+  styles: `
+    .card {
+      max-width: 47rem;
+      margin-bottom: 1rem;
+    }
+    .card > :last-child {
+      margin-bottom: 0;
+    }
+    .hint {
+      color: var(--ink-soft);
+    }
+  `,
+})
+export class AboutPageComponent {
+  protected readonly guides = GUIDES_URL;
+  protected readonly source = SOURCE_URL;
+  protected readonly schools = SCHOOLS_URL;
+  protected readonly contact = CONTACT_MAILTO;
+
+  /** Undefined until known; the page works without it. */
+  protected readonly version = toSignal(
+    inject(HealthService)
+      .get()
+      .pipe(
+        map((health) => health.version),
+        catchError(() => EMPTY),
+      ),
+  );
+}

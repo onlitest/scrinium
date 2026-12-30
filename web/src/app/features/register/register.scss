@@ -1,0 +1,49 @@
+// Shared layout of the tabs of the register: a table comes from initiatives.scss.
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.filters .field {
+  margin: 0;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.bar p {
+  margin: 0;
+}
+
+.when {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cause {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.note {
+  max-width: 20rem;
+}
+
+.note span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.note .btn {
+  white-space: nowrap;
+}

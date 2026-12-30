@@ -1,0 +1,43 @@
+<app-recovery-sheet
+  [school]="school()"
+  [label]="label()"
+  [qrText]="qrText()"
+  [recoveryWords]="kit().recoveryWords"
+  [epochWords]="kit().epochWords"
+  [checkCode]="kit().checkCode"
+/>
+<div class="actions no-print">
+  <button class="btn btn-secondary" type="button" (click)="print()">Stampa il foglio</button>
+</div>
+
+<form class="no-print verify-print" (submit)="submit($event)" novalidate>
+  <h2>Verifica la stampa</h2>
+  <p>Leggi il codice di controllo sul foglio stampato e scrivilo qui sotto.</p>
+  <div class="field">
+    <label for="check-code">Codice di controllo</label>
+    <input
+      id="check-code"
+      type="text"
+      autocapitalize="characters"
+      spellcheck="false"
+      maxlength="12"
+      [attr.aria-invalid]="verifyError() ? 'true' : null"
+      aria-describedby="check-code-hint"
+      [value]="checkInput()"
+      (input)="checkInput.set($any($event.target).value)"
+    />
+    <span id="check-code-hint" class="hint"
+      >8 caratteri. Il trattino è facoltativo, maiuscole e minuscole sono uguali.</span
+    >
+  </div>
+  @if (verifyError()) {
+    <p class="alert" role="alert">{{ verifyError() }}</p>
+  }
+  <div class="actions">
+    <span class="spacer"></span>
+    @if (verifying()) {
+      <span role="status">Verifica in corso…</span>
+    }
+    <button class="btn" type="submit" [disabled]="verifying()">Verifica</button>
+  </div>
+</form>

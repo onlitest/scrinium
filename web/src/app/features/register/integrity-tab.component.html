@@ -1,0 +1,94 @@
+<div class="sections">
+  <section class="card" aria-labelledby="ri-verify">
+    <h2 id="ri-verify">Verifica</h2>
+    <p>Controlla che nessuno abbia modificato o cancellato righe del registro.</p>
+    <button class="btn" type="button" [disabled]="busy() !== null" (click)="verify()">
+      Verifica adesso
+    </button>
+    @if (error()) {
+      <p class="alert" role="alert">{{ error() }}</p>
+    }
+    <div role="status">
+      @if (busy() === 'verify') {
+        <p>Verifica in corso…</p>
+      }
+      @if (result()?.status === 'ok') {
+        <p class="success">Nessuna alterazione rilevata.</p>
+      }
+    </div>
+    @if (result(); as r) {
+      @if (r.status === 'broken') {
+        <div class="alert" role="alert">
+          Alterazione rilevata.
+          @if (r.first_broken_seq !== null) {
+            <span>Primo punto di rottura: riga n. {{ r.first_broken_seq }}</span>
+          }
+          @if (r.anchors.first_broken_seq !== null) {
+            <span>Prova OpenTimestamps non valida: riga n. {{ r.anchors.first_broken_seq }}</span>
+          }
+        </div>
+      }
+      <ul>
+        <li>Righe controllate: {{ r.rows_checked }}</li>
+        <li>Consultazioni controllate: {{ r.consultations.rows_checked }}</li>
+        @if (r.consultations.mismatches) {
+          <li>Differenze: {{ r.consultations.mismatches }}</li>
+        }
+        <li>
+          Prove OpenTimestamps confermate: {{ r.anchors.confirmed }}, di cui
+          {{ r.anchors.verified }} controllate su Bitcoin
+        </li>
+      </ul>
+      @if (r.anchors.confirmed > 0 && r.anchors.verified === 0) {
+        <p>Le conferme su Bitcoin non sono state controllate: riprova con Internet.</p>
+      }
+      <button
+        class="btn btn-secondary"
+        type="button"
+        [disabled]="busy() !== null"
+        (click)="report()"
+      >
+        Scarica il report PDF
+      </button>
+    }
+  </section>
+  @if (reports().length) {
+    <section class="card" aria-labelledby="ri-reports">
+      <h2 id="ri-reports">Report di integrità</h2>
+      <div class="table-wrap">
+        <table aria-labelledby="ri-reports">
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Richiesto da</th>
+              <th scope="col">Esito</th>
+              <th scope="col" class="act">Azioni</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of pager.rows(); track r.id) {
+              <tr [id]="'ri-' + r.id">
+                <td>{{ when(r.occurred_at) }}</td>
+                <td>{{ r.actor_name }}</td>
+                <td>
+                  {{ r.status === 'ok' ? 'Nessuna alterazione rilevata' : 'Alterazione rilevata' }}
+                </td>
+                <td class="act">
+                  <app-pdf-download
+                    kind="quiet"
+                    fallbackName="report-integrita.pdf"
+                    [url]="api.reportUrl(r.id)"
+                    [describedBy]="'ri-' + r.id"
+                    >Scarica il PDF</app-pdf-download
+                  >
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-paginator [pager]="pager" label="Pagine dei report" />
+    </section>
+  }
+  <app-anchoring-section />
+</div>

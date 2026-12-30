@@ -1,0 +1,138 @@
+<header class="page-head">
+  <h1>Utenti</h1>
+  @if (store.year(); as y) {
+    <p class="sub">Anno scolastico {{ y.label }}</p>
+  }
+  <app-guide-link guide="docenti-e-abilitazioni" />
+  <div class="toolbar">
+    <button
+      class="btn"
+      type="button"
+      [disabled]="store.state() !== 'ready'"
+      (click)="open({ kind: 'invite' })"
+    >
+      Invita un utente
+    </button>
+  </div>
+</header>
+
+<div role="status">
+  @if (message()) {
+    <p class="success">{{ message() }}</p>
+  }
+</div>
+@if (error()) {
+  <p class="alert" role="alert">{{ error() }}</p>
+}
+
+@switch (store.state()) {
+  @case ('loading') {
+    <p role="status">Caricamento degli utenti…</p>
+  }
+  @case ('error') {
+    <p class="alert" role="alert">Non è stato possibile caricare gli utenti.</p>
+    <button class="btn btn-secondary" type="button" (click)="store.load()">Riprova</button>
+  }
+  @case ('ready') {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Cognome e nome</th>
+            <th scope="col">Ruolo</th>
+            <th scope="col">Stato</th>
+            <th scope="col">Accesso ai dati</th>
+            <th scope="col" class="act">Azioni</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of pager.rows(); track row.user.id) {
+            <tr>
+              <th scope="row">
+                <a [routerLink]="['/utenti', row.user.id]">{{ row.name }}</a>
+              </th>
+              <td>{{ row.user.role === 'principal' ? 'Dirigente' : 'Docente' }}</td>
+              <td>{{ statusLabel(row.user) }}</td>
+              <td>{{ accessLabels[row.access] }}</td>
+              <td class="act">
+                @if (row.user.status === 'invited') {
+                  <button
+                    class="btn btn-quiet"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="openRenew(row.user)"
+                  >
+                    Nuovo codice
+                  </button>
+                }
+                @if (row.canDeliver) {
+                  <button
+                    class="btn btn-quiet"
+                    type="button"
+                    (click)="open({ kind: 'deliver', user: row.user })"
+                  >
+                    Consegna le chiavi
+                  </button>
+                }
+                @if (row.canReactivate) {
+                  <button
+                    class="btn btn-quiet"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="openReactivate(row.user)"
+                  >
+                    Password dimenticata
+                  </button>
+                }
+                @if (row.canRevoke) {
+                  <button
+                    class="btn btn-danger-outline"
+                    type="button"
+                    (click)="open({ kind: 'revoke', user: row.user })"
+                  >
+                    Revoca
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-paginator [pager]="pager" label="Pagine degli utenti" />
+  }
+}
+
+@if (dialog(); as d) {
+  @switch (d.kind) {
+    @case ('invite') {
+      <app-invite-dialog (closed)="onInvited($event)" />
+    }
+    @case ('confirm') {
+      <app-confirm-dialog
+        [request]="d.request"
+        [describeError]="describeError"
+        (closed)="dialog.set(null)"
+      />
+    }
+    @case ('code') {
+      <app-activation-code-dialog [invitation]="d.invitation" (closed)="dialog.set(null)" />
+    }
+    @case ('deliver') {
+      <app-deliver-keys-dialog [user]="d.user" (closed)="onDelivered($event)" />
+    }
+    @case ('revoke') {
+      <app-reason-dialog
+        heading="Revoca l'account"
+        [action]="revokeAction(d.user)"
+        [describeError]="describeError"
+        (closed)="onClosed($event, 'Account revocato. Non può più accedere.')"
+      >
+        <p>
+          <strong>{{ name(d.user) }}</strong> non potrà più accedere e perderà tutte le chiavi e le
+          abilitazioni. La revoca non si può annullare.
+        </p>
+      </app-reason-dialog>
+    }
+  }
+}

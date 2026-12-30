@@ -1,0 +1,340 @@
+@switch (store.state()) {
+  @case ('loading') {
+    <p role="status">Caricamento e decifratura…</p>
+  }
+  @case ('error') {
+    <p class="alert" role="alert">Non è stato possibile caricare l'iniziativa.</p>
+    <button class="btn btn-secondary" type="button" (click)="store.load(id())">Riprova</button>
+  }
+  @case ('ready') {
+    @if (store.initiative(); as i) {
+      <div class="no-print">
+        <header class="page-head">
+          <h1>{{ i.name }}</h1>
+          <app-guide-link guide="iniziativa-ia" />
+          @if (platformGuide(); as guide) {
+            <app-guide-link [guide]="guide" showTitle />
+          }
+          @if (session.isPrincipal()) {
+            <div class="toolbar">
+              <button
+                class="btn btn-secondary"
+                type="button"
+                [disabled]="!editable()"
+                (click)="edit()"
+              >
+                Modifica
+              </button>
+              @if (i.status === 'active') {
+                <button
+                  class="btn btn-secondary"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="openSuspend()"
+                >
+                  Sospendi
+                </button>
+              } @else if (i.status === 'suspended') {
+                <button
+                  class="btn btn-secondary"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="openResume()"
+                >
+                  Riattiva
+                </button>
+              }
+            </div>
+          }
+        </header>
+
+        <dl class="facts card">
+          <div>
+            <dt>Stato</dt>
+            <dd>{{ statusLabels[i.status] }}</dd>
+          </div>
+          @if (template(); as t) {
+            <div>
+              <dt>Modello</dt>
+              <dd>{{ t.label }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Sistema IA</dt>
+            <dd>{{ i.ai_system }}</dd>
+          </div>
+          <div>
+            <dt>Partner IA</dt>
+            <dd>{{ i.ai_partner }}</dd>
+          </div>
+          <div>
+            <dt>Scadenza</dt>
+            <dd>{{ date(i.expires_on) }}</dd>
+          </div>
+          <div>
+            <dt>Nome utente IA</dt>
+            <dd>
+              {{ formatLabel(i.id_format) }}{{ i.id_prefix ? ', prefisso ' + i.id_prefix : ''
+              }}{{ i.id_suffix ? ', suffisso ' + i.id_suffix : '' }}
+            </dd>
+          </div>
+          <div>
+            <dt>Password iniziale</dt>
+            <dd>{{ i.requires_initial_password ? 'Sì' : 'No' }}</dd>
+          </div>
+        </dl>
+
+        <div role="status" class="messages">
+          @if (message()) {
+            <p class="success">{{ message() }}</p>
+          }
+        </div>
+        @if (error()) {
+          <p class="alert" role="alert">{{ error() }}</p>
+        }
+
+        @if (session.isPrincipal()) {
+          <app-tabs
+            label="Sezioni dell'iniziativa"
+            [tabs]="tabs"
+            [selected]="tab()"
+            (selectedChange)="selectTab($event)"
+          />
+        }
+
+        <ng-template #students>
+          <section aria-labelledby="creds-title">
+            <h2 id="creds-title">Studenti e credenziali</h2>
+            @if (i.status !== 'active') {
+              <p class="notice">
+                L'iniziativa non è attiva: non si possono generare, esportare o stampare
+                credenziali.
+                @if (canWithdraw()) {
+                  Puoi ancora esportare gli account da sospendere.
+                }
+              </p>
+            }
+            <app-student-filters-bar
+              [filters]="store.filters()"
+              [classes]="store.classes()"
+              (filtersChange)="store.setFilters($event)"
+            />
+            <div class="selection">
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="store.allVisibleSelected()"
+                  [disabled]="store.visibleRows().length === 0"
+                  (change)="onToggleAll($event)"
+                />
+                Seleziona tutti
+              </label>
+              <span aria-live="polite"
+                >Selezionati: {{ store.selectedRows().length }} di
+                {{ store.visibleRows().length }}</span
+              >
+            </div>
+            <div class="actions bulk">
+              <button
+                class="btn"
+                type="button"
+                [disabled]="!store.active() || busy() || store.toGenerate().length === 0"
+                (click)="openGenerate()"
+              >
+                Genera credenziali ({{ store.toGenerate().length }})
+              </button>
+              <button
+                class="btn btn-secondary"
+                type="button"
+                [disabled]="!store.active() || busy()"
+                (click)="openExport()"
+              >
+                {{ exportLabel() }}
+              </button>
+              @if (canWithdraw()) {
+                <button
+                  class="btn btn-secondary"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="openWithdrawal()"
+                >
+                  Esporta gli account da sospendere ({{ i.credential_counts.to_withdraw }})
+                </button>
+              }
+              <button
+                class="btn btn-secondary"
+                type="button"
+                [disabled]="!store.active() || busy() || store.toPrint().length === 0"
+                (click)="startPrint()"
+              >
+                Stampa tagliandi ({{ store.toPrint().length }})
+              </button>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col" class="sel">Seleziona</th>
+                    <th scope="col">Cognome e nome</th>
+                    <th scope="col">Classe</th>
+                    <th scope="col">Credenziale</th>
+                    <th scope="col" class="act">Azioni</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of store.pager.rows(); track row.studentId) {
+                    <tr>
+                      <td class="sel">
+                        <input
+                          type="checkbox"
+                          [attr.aria-label]="'Seleziona ' + row.name"
+                          [checked]="store.selected().has(row.studentId)"
+                          (change)="onToggle(row, $event)"
+                        />
+                      </td>
+                      <th scope="row">{{ row.name }}</th>
+                      <td>{{ row.className ?? '' }}</td>
+                      <td>
+                        <span class="badge" [attr.data-status]="row.credential?.status ?? 'none'">{{
+                          credentialLabel(row)
+                        }}</span>
+                      </td>
+                      <td class="act">
+                        @if (row.credential?.status === 'active') {
+                          @if (i.requires_initial_password) {
+                            <button
+                              class="btn btn-quiet"
+                              type="button"
+                              [disabled]="busy()"
+                              (click)="openNewPassword(row)"
+                            >
+                              Nuova password
+                            </button>
+                          }
+                          <button
+                            class="btn btn-danger-outline"
+                            type="button"
+                            [disabled]="busy()"
+                            (click)="openRevoke(row)"
+                          >
+                            Revoca
+                          </button>
+                          <button
+                            class="btn btn-quiet"
+                            type="button"
+                            [disabled]="busy()"
+                            (click)="openReplace(row)"
+                          >
+                            Sostituisci
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5" class="empty">
+                        {{
+                          store.rows().length
+                            ? 'Nessuno studente corrisponde ai filtri'
+                            : 'Nessuno studente in questo anno'
+                        }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <app-paginator [pager]="store.pager" label="Pagine degli studenti" />
+          </section>
+        </ng-template>
+        @if (session.isPrincipal()) {
+          <div
+            role="tabpanel"
+            id="panel-studenti"
+            aria-labelledby="tab-studenti"
+            [hidden]="tab() !== 'studenti'"
+          >
+            <ng-container [ngTemplateOutlet]="students" />
+          </div>
+          <!-- Kept once opened: switching tab loses no unsaved text. -->
+          <div
+            role="tabpanel"
+            id="panel-docenti"
+            aria-labelledby="tab-docenti"
+            [hidden]="tab() !== 'docenti'"
+          >
+            @if (opened().has('docenti')) {
+              <app-grants-section [initiative]="i" />
+            }
+          </div>
+          <div
+            role="tabpanel"
+            id="panel-verbale"
+            aria-labelledby="tab-verbale"
+            [hidden]="tab() !== 'verbale'"
+          >
+            @if (opened().has('verbale')) {
+              <app-authorization-section [initiativeId]="i.id" />
+            }
+          </div>
+          <div
+            role="tabpanel"
+            id="panel-fascicolo"
+            aria-labelledby="tab-fascicolo"
+            [hidden]="tab() !== 'fascicolo'"
+          >
+            @if (opened().has('fascicolo')) {
+              <app-dossier-section [initiativeId]="i.id" />
+            }
+          </div>
+        } @else {
+          <ng-container [ngTemplateOutlet]="students" />
+        }
+      </div>
+
+      @if (printItems(); as items) {
+        <app-delivery-sheet
+          [items]="items"
+          [schoolName]="schoolName()"
+          [initiativeName]="i.name"
+          [validUntil]="i.expires_on"
+          [studentInstructions]="i.student_instructions"
+          [withPassword]="i.requires_initial_password"
+          (closed)="closePreview()"
+        />
+      }
+
+      @if (dialog(); as d) {
+        @switch (d.kind) {
+          @case ('export') {
+            <app-export-dialog
+              [choices]="$any(d).choices"
+              (closed)="onExportClosed($any(d).choices, $event)"
+            />
+          }
+          @case ('reprint') {
+            <app-reprint-dialog (closed)="onReprintClosed($any(d).rows, $event)" />
+          }
+          @case ('revoke') {
+            <app-revoke-dialog [row]="$any(d).row" (closed)="onRevokeClosed($event)" />
+          }
+          @case ('confirm') {
+            <app-confirm-dialog
+              [request]="$any(d).request"
+              [describeError]="describeError"
+              (closed)="dialog.set(null)"
+            />
+          }
+          @case ('password') {
+            <app-new-password-dialog
+              [studentName]="$any(d).studentName"
+              [password]="$any(d).password"
+              (closed)="closePassword()"
+            />
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Vulnerabilità
+    url: https://github.com/onlitest/scrinium/security/advisories/new
+    about: Si segnalano in privato, mai in una issue.
+  - name: Guide all'uso
+    url: https://scrinium.onlitest.it/docs/
+    about: Primo anno, iniziative, backup e chiusura dell'anno.

@@ -1,0 +1,157 @@
+.layout {
+  display: grid;
+  grid-template-columns: 16rem 1fr;
+  min-height: 100vh;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem 1rem;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+
+  /* Stays still while the page scrolls; if it does not fit it scrolls alone. */
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.home {
+  align-self: flex-start;
+  border-radius: var(--radius);
+}
+
+.school {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 0.75rem;
+  border-radius: var(--radius);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+nav a:hover {
+  background: var(--sand);
+}
+
+nav a.active {
+  background: var(--selected);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.footer {
+  margin-top: auto;
+  font-size: 0.875rem;
+}
+
+.footer p {
+  margin: 0 0 0.5rem;
+}
+
+.year {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.caption {
+  display: block;
+  color: var(--ink-soft);
+}
+
+.logout {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.signature {
+  display: block;
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
+.signature:hover,
+.signature.active {
+  color: var(--ink);
+}
+
+.content {
+  /* What a page can fill without scrolling, for those that reach the bottom. */
+  --page-height: calc(100vh - 4rem);
+
+  padding: 2rem;
+  min-width: 0;
+}
+
+.content:focus {
+  outline: none;
+}
+
+.skip {
+  position: absolute;
+  left: -100vw;
+}
+
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+}
+
+@media (max-width: 48rem) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
+    height: auto;
+    overflow: visible;
+    overscroll-behavior: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .content {
+    --page-height: auto;
+
+    padding: 1rem;
+  }
+}
+
+/* Printing from a page of the app (e.g. the delivery slips): only the page
+   content, full width, without the side bar. */
+@media print {
+  .layout {
+    display: block;
+    min-height: 0;
+  }
+
+  .content {
+    --page-height: auto;
+
+    padding: 0;
+  }
+}

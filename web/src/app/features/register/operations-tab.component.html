@@ -1,0 +1,138 @@
+<div class="filters" role="group" aria-label="Filtri">
+  <div class="field">
+    <label for="ro-year">Anno scolastico</label>
+    <select id="ro-year" (change)="yearId.set($any($event.target).value)">
+      <option value="">Tutti</option>
+      @for (y of lists.years(); track y.id) {
+        <option [value]="y.id">{{ y.label }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="ro-user">Utente</label>
+    <select id="ro-user" (change)="userId.set($any($event.target).value)">
+      <option value="">Tutti</option>
+      @for (u of lists.users(); track u.id) {
+        <option [value]="u.id">{{ u.last_name }} {{ u.first_name }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="ro-entity">Tipo</label>
+    <select id="ro-entity" (change)="entity.set($any($event.target).value)">
+      <option value="">Tutti</option>
+      @for (e of entities; track e[0]) {
+        <option [value]="e[0]">{{ e[1] }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="ro-from">Dal</label>
+    <input
+      id="ro-from"
+      type="date"
+      [value]="period.from()"
+      (input)="period.from.set($any($event.target).value)"
+    />
+  </div>
+  <div class="field">
+    <label for="ro-to">Al</label>
+    <input
+      id="ro-to"
+      type="date"
+      [value]="period.to()"
+      (input)="period.to.set($any($event.target).value)"
+    />
+  </div>
+</div>
+@if (period.error() || detailsError(); as problem) {
+  <p class="alert" role="alert">{{ problem }}</p>
+}
+@if (failed()) {
+  <p class="alert" role="alert">Non è stato possibile caricare i filtri.</p>
+  <button class="btn btn-secondary" type="button" (click)="start()">Riprova</button>
+}
+@if (pager.state() === 'error') {
+  <p class="alert" role="alert">Non è stato possibile caricare le operazioni.</p>
+  <button class="btn btn-secondary" type="button" (click)="pager.load()">Riprova</button>
+} @else if (pager.state() === 'loading' && !pager.rows().length) {
+  <p role="status">Caricamento…</p>
+} @else if (!pager.rows().length) {
+  <p class="card empty">Nessuna operazione con questi filtri.</p>
+} @else {
+  <div class="table-wrap" [attr.aria-busy]="pager.state() === 'loading'">
+    <table aria-label="Operazioni">
+      <thead>
+        <tr>
+          <th scope="col" class="num">N.</th>
+          <th scope="col">Data e ora</th>
+          <th scope="col">Utente</th>
+          <th scope="col">Operazione</th>
+          <th scope="col">Dettagli</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of pager.rows(); track e.seq) {
+          <tr>
+            <td class="num">{{ e.seq }}</td>
+            <td class="when">{{ when(e.occurred_at) }}</td>
+            <td>
+              @if (e.actor; as a) {
+                {{ a.last_name }} {{ a.first_name }}
+              } @else {
+                Sistema
+              }
+            </td>
+            <td [id]="'ro-' + e.seq">{{ action(e.entity, e.action) }}</td>
+            <td>
+              @switch (e.content) {
+                @case ('none') {
+                  —
+                }
+                @case ('destroyed') {
+                  Non più leggibile
+                }
+                @default {
+                  <button
+                    class="btn btn-quiet"
+                    type="button"
+                    [attr.aria-expanded]="!!details()[e.seq]"
+                    [attr.aria-describedby]="'ro-' + e.seq"
+                    (click)="toggle(e)"
+                  >
+                    {{ details()[e.seq] ? 'Nascondi' : 'Mostra' }}
+                  </button>
+                }
+              }
+            </td>
+          </tr>
+          @if (details()[e.seq]; as d) {
+            <tr>
+              <td colspan="5">
+                <dl>
+                  @if (d.before !== null) {
+                    <div>
+                      <dt>Prima</dt>
+                      <dd>
+                        <pre>{{ d.before }}</pre>
+                      </dd>
+                    </div>
+                  }
+                  @if (d.after !== null) {
+                    <div>
+                      <dt>Dopo</dt>
+                      <dd>
+                        <pre>{{ d.after }}</pre>
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-paginator [pager]="pager" label="Pagine delle operazioni" />
+}

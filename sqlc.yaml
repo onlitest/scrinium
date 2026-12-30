@@ -1,0 +1,13 @@
+version: "2"
+sql:
+  # SQLite è il motore di riferimento della fase 1. Le query restano SQL standard
+  # per poterle eseguire anche su PostgreSQL (server d'istituto).
+  - engine: "sqlite"
+    schema: "db/migrations"
+    queries: "db/queries"
+    gen:
+      go:
+        package: "sqlcdb"
+        out: "internal/store/sqlcdb"
+        emit_interface: true
+        emit_json_tags: false

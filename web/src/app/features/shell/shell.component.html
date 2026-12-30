@@ -1,0 +1,90 @@
+<a class="skip" href="#contenuto">Vai al contenuto</a>
+<div class="layout">
+  <aside class="sidebar no-print">
+    <a class="home" routerLink="/dashboard" aria-label="Scrinium, vai alla dashboard">
+      <app-brand />
+    </a>
+    @if (session.session(); as s) {
+      <p class="school">{{ s.school.name }}</p>
+    }
+    <nav aria-label="Sezioni">
+      <ul>
+        <li>
+          <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page"
+            >Dashboard</a
+          >
+        </li>
+        <li>
+          <a routerLink="/studenti" routerLinkActive="active" ariaCurrentWhenActive="page"
+            >Studenti e classi</a
+          >
+        </li>
+        <li>
+          <a routerLink="/iniziative" routerLinkActive="active" ariaCurrentWhenActive="page"
+            >Iniziative IA</a
+          >
+        </li>
+        <li>
+          <a routerLink="/ricerca" routerLinkActive="active" ariaCurrentWhenActive="page"
+            >Ricerca pseudonimo</a
+          >
+        </li>
+        @if (session.isPrincipal()) {
+          <li>
+            <a routerLink="/utenti" routerLinkActive="active" ariaCurrentWhenActive="page"
+              >Utenti</a
+            >
+          </li>
+          <li>
+            <a routerLink="/registro" routerLinkActive="active" ariaCurrentWhenActive="page"
+              >Registro</a
+            >
+          </li>
+          <li>
+            <a routerLink="/anno" routerLinkActive="active" ariaCurrentWhenActive="page"
+              >Anno scolastico</a
+            >
+          </li>
+          <li>
+            <a routerLink="/backup" routerLinkActive="active" ariaCurrentWhenActive="page"
+              >Backup e chiavi</a
+            >
+          </li>
+        }
+      </ul>
+    </nav>
+    <div class="footer">
+      @if (year.openYears().length > 1) {
+        <app-year-select class="year" (picked)="onYearPicked()" />
+      } @else if (year.label()) {
+        <p class="year">
+          <span class="caption">Anno scolastico</span> <span>{{ year.label() }}</span>
+        </p>
+      }
+      <p class="user">
+        <a
+          routerLink="/account"
+          ariaCurrentWhenActive="page"
+          routerLinkActive="active"
+          [attr.aria-label]="'Il tuo account: ' + session.userName()"
+          >{{ session.userName() }}</a
+        >
+        · {{ session.roleLabel() }}
+      </p>
+      <button class="btn btn-secondary logout" type="button" (click)="logout()">
+        Esci e richiudi le chiavi
+      </button>
+      <a
+        class="signature"
+        routerLink="/informazioni"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        >Un progetto Onlitest APS</a
+      >
+    </div>
+  </aside>
+  <main id="contenuto" class="content" tabindex="-1">
+    <router-outlet />
+  </main>
+</div>
+<app-step-up-dialog />

@@ -1,0 +1,55 @@
+<article class="card print-sheet sheet" aria-labelledby="sheet-title">
+  <header>
+    <div class="letterhead">
+      <img class="logo" src="/brand/lockup-horizontal.svg" alt="Scrinium" />
+      @if (school(); as s) {
+        <p class="school">{{ s.name }} · {{ s.code }}</p>
+      }
+    </div>
+    <p class="brand">Tabella di transcodifica degli pseudonimi (DM 215/2026)</p>
+    <h2 id="sheet-title">Foglio di recupero · anno scolastico {{ label() }}</h2>
+  </header>
+  <div class="top">
+    <div class="qr">
+      <app-qr-code
+        [text]="qrText()"
+        ecc="H"
+        label="Codice QR della chiave di recupero e della chiave dei backup"
+      />
+      <p class="code-caption">Codice di controllo</p>
+      <p class="code" role="group" aria-label="Codice di controllo del foglio">
+        {{ formattedCode() }}
+      </p>
+    </div>
+    <div class="custody">
+      <h3>Come custodire questo foglio</h3>
+      <ul>
+        <li>Chiudilo in una busta sigillata e conservalo nella cassaforte della scuola.</li>
+        <li>Non consegnarlo al personale ATA e non farne copie.</li>
+        <li>
+          Serve solo per recuperare l'accesso se il dirigente perde la password o per ripristinare
+          un backup su un altro computer.
+        </li>
+        <li>A fine anno, dopo la chiusura, il foglio va distrutto.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="words">
+    <section aria-labelledby="sheet-recovery">
+      <h3 id="sheet-recovery">Chiave di recupero</h3>
+      <ol>
+        @for (word of recoveryWords(); track $index) {
+          <li>{{ word }}</li>
+        }
+      </ol>
+    </section>
+    <section aria-labelledby="sheet-epoch">
+      <h3 id="sheet-epoch">Chiave dei backup</h3>
+      <ol>
+        @for (word of epochWords(); track $index) {
+          <li>{{ word }}</li>
+        }
+      </ol>
+    </section>
+  </div>
+</article>

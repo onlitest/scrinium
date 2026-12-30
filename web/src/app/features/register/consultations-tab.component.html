@@ -1,0 +1,164 @@
+@if (failed()) {
+  <p class="alert" role="alert">Non è stato possibile caricare il registro.</p>
+  <button class="btn btn-secondary" type="button" (click)="start()">Riprova</button>
+} @else if (!lists.years().length) {
+  <p role="status">Caricamento…</p>
+} @else {
+  <div class="filters" role="group" aria-label="Filtri">
+    <div class="field">
+      <label for="rc-year">Anno scolastico</label>
+      <select id="rc-year" (change)="pickYear($any($event.target).value)">
+        @for (y of lists.years(); track y.id) {
+          <option [value]="y.id" [selected]="y.id === yearId()">{{ y.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="rc-user">Utente</label>
+      <select id="rc-user" (change)="userId.set($any($event.target).value)">
+        <option value="" [selected]="!userId()">Tutti</option>
+        @for (u of lists.users(); track u.id) {
+          <option [value]="u.id" [selected]="u.id === userId()">
+            {{ u.last_name }} {{ u.first_name }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="rc-initiative">Iniziativa</label>
+      <select id="rc-initiative" (change)="initiativeId.set($any($event.target).value)">
+        <option value="" [selected]="!initiativeId()">Tutte</option>
+        @for (i of initiatives(); track i.id) {
+          <option [value]="i.id" [selected]="i.id === initiativeId()">{{ i.name }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="rc-operation">Operazione</label>
+      <select id="rc-operation" (change)="operation.set($any($event.target).value)">
+        <option value="" [selected]="!operation()">Tutte</option>
+        @for (o of operations; track o[0]) {
+          <option [value]="o[0]" [selected]="o[0] === operation()">{{ o[1] }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="rc-outcome">Esito</label>
+      <select id="rc-outcome" (change)="outcome.set($any($event.target).value)">
+        <option value="" [selected]="!outcome()">Tutti</option>
+        @for (o of outcomes; track o[0]) {
+          <option [value]="o[0]" [selected]="o[0] === outcome()">{{ o[1] }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="rc-from">Dal</label>
+      <input
+        id="rc-from"
+        type="date"
+        [value]="period.from()"
+        (input)="period.from.set($any($event.target).value)"
+      />
+    </div>
+    <div class="field">
+      <label for="rc-to">Al</label>
+      <input
+        id="rc-to"
+        type="date"
+        [value]="period.to()"
+        (input)="period.to.set($any($event.target).value)"
+      />
+    </div>
+    <button class="btn btn-secondary" type="button" (click)="reset()">Azzera i filtri</button>
+  </div>
+  <div class="bar">
+    <div role="status">
+      @if (message()) {
+        <p class="success">{{ message() }}</p>
+      }
+    </div>
+    <button
+      class="btn"
+      type="button"
+      [disabled]="!filter() || pager.state() !== 'ready'"
+      (click)="message.set(''); exporting.set(true)"
+    >
+      Scarica il PDF
+    </button>
+  </div>
+  @if (period.error() || noteError(); as problem) {
+    <p class="alert" role="alert">{{ problem }}</p>
+  }
+  @if (pager.state() === 'error') {
+    <p class="alert" role="alert">Non è stato possibile caricare le consultazioni.</p>
+    <button class="btn btn-secondary" type="button" (click)="pager.load()">Riprova</button>
+  } @else if (pager.state() === 'loading' && !pager.rows().length) {
+    <p role="status">Caricamento…</p>
+  } @else if (!pager.rows().length) {
+    <p class="card empty">Nessuna consultazione con questi filtri.</p>
+  } @else {
+    <div class="table-wrap" [attr.aria-busy]="pager.state() === 'loading'">
+      <table aria-label="Consultazioni">
+        <thead>
+          <tr>
+            <th scope="col">Data e ora</th>
+            <th scope="col">Utente</th>
+            <th scope="col">Iniziativa</th>
+            <th scope="col">Operazione</th>
+            <th scope="col">Causale</th>
+            <th scope="col">Esito</th>
+            <th scope="col" class="num">Credenziali coinvolte</th>
+            <th scope="col">Dispositivo</th>
+            <th scope="col">Nota</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of pager.rows(); track c.id) {
+            <tr>
+              <td class="when" [id]="'rc-' + c.id">{{ when(c.occurred_at) }}</td>
+              <td>{{ c.user.last_name }} {{ c.user.first_name }}</td>
+              <td>{{ c.initiative?.name ?? '—' }}</td>
+              <td>{{ operationLabel[c.operation] }}</td>
+              <td>{{ reasonLabel(c.reason) }}</td>
+              <td>
+                {{ outcomeLabel[c.outcome] }}
+                @if (c.denial_cause) {
+                  <span class="cause">{{ causeLabel(c.denial_cause) }}</span>
+                }
+              </td>
+              <td class="num">{{ c.credential_count }}</td>
+              <td>{{ c.device ?? 'Non registrato' }}</td>
+              <td class="note">
+                @if (!c.has_note) {
+                  —
+                } @else if (!c.note_enc) {
+                  Non più leggibile
+                } @else if (notes()[c.id] !== undefined) {
+                  <span>{{ notes()[c.id] }}</span>
+                } @else {
+                  <button
+                    class="btn btn-quiet"
+                    type="button"
+                    [attr.aria-describedby]="'rc-' + c.id"
+                    (click)="readNote(c)"
+                  >
+                    Leggi la nota
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-paginator [pager]="pager" label="Pagine delle consultazioni" />
+  }
+}
+@if (exporting() && filter(); as f) {
+  <app-export-dialog
+    [filter]="f"
+    [rows]="pager.total()"
+    [notesReadable]="year()?.status === 'open'"
+    (closed)="onExported($event)"
+  />
+}

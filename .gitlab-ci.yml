@@ -1,0 +1,327 @@
+# Pipeline di Scrinium. Lo sviluppo è su GitLab, privato; ogni versione porta su
+# GitHub il codice e i file (vedi docs/11-repository-ci-e-rilascio.md).
+
+stages: [lint, test, build, package, release]
+
+variables:
+  GO_IMAGE: golang:1.27
+  NODE_IMAGE: node:24
+  GOPATH: $CI_PROJECT_DIR/.go
+  GOFLAGS: -mod=readonly
+  # Tutto tranne desktop/: su Linux Wails richiede GTK e WebKitGTK, assenti
+  # dall'immagine Go. desktop/ si controlla per Windows, dove non serve cgo.
+  GO_PACKAGES: ./api/... ./cmd/... ./db/... ./internal/... ./test/... ./tools/...
+  npm_config_cache: $CI_PROJECT_DIR/.npm
+  # Indirizzo pubblico dei file di una versione, e copia interna su GitLab.
+  GITHUB_URL: https://github.com/onlitest/scrinium
+  PACKAGE_URL: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/scrinium/$CI_COMMIT_TAG
+
+include:
+  - template: Jobs/SAST.gitlab-ci.yml
+  - template: Jobs/Secret-Detection.gitlab-ci.yml
+  - template: Jobs/Dependency-Scanning.gitlab-ci.yml
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+.go:
+  image: $GO_IMAGE
+  cache:
+    key: go-$CI_COMMIT_REF_SLUG
+    paths: [.go/pkg/mod]
+
+.node:
+  image: $NODE_IMAGE
+  cache:
+    key:
+      files: [web/package-lock.json]
+    paths: [.npm]
+  before_script:
+    - cd web && npm ci
+
+# Primo controllo di un rilascio (docs/specs/rilascio.md): i file del repository
+# indicano la versione del tag e l'app per macOS, creata sul Mac, è già qui.
+release:check:
+  extends: .go
+  stage: lint
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - go run ./tools/release check -tag "$CI_COMMIT_TAG" -out macos
+  artifacts:
+    paths: [macos/]
+    expire_in: 1 month
+
+go:lint:
+  extends: .go
+  stage: lint
+  script:
+    - go vet $GO_PACKAGES
+    - CGO_ENABLED=0 GOOS=windows go vet ./desktop/...
+    - test -z "$(gofmt -l api cmd desktop internal db test tools)"
+    - go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff
+
+go:vuln:
+  extends: .go
+  stage: lint
+  script:
+    - GOBIN=/tmp go install golang.org/x/vuln/cmd/govulncheck@latest
+    - /tmp/govulncheck $GO_PACKAGES
+    - CGO_ENABLED=0 GOOS=windows /tmp/govulncheck ./desktop/...
+  allow_failure: true
+
+go:test:
+  extends: .go
+  stage: test
+  script:
+    # Con -race i test API richiedono diversi minuti sui runner condivisi.
+    - go test -race -timeout 20m -coverprofile=coverage.out $GO_PACKAGES
+    - go tool cover -func=coverage.out | tail -1
+  coverage: '/total:\s+\(statements\)\s+(\d+\.\d+)%/'
+
+# Test negativo di non-ricongiungimento (Allegato Tecnico §4 p.3, §10, §15.4).
+# Job separato perché il suo esito è un'evidenza di conformità.
+nonrejoin:
+  extends: .go
+  stage: test
+  script:
+    - go test -v ./test/nonrejoin/... | tee nonrejoin-report.txt
+  artifacts:
+    when: always
+    paths: [nonrejoin-report.txt]
+    expire_in: 1 year
+
+web:test:
+  extends: .node
+  stage: test
+  script:
+    - npx ng test --watch=false
+
+web:build:
+  extends: .node
+  stage: build
+  script:
+    - npm run build
+  artifacts:
+    paths: [web/dist/scrinium/browser]
+    expire_in: 1 week
+
+server:build:
+  extends: .go
+  stage: build
+  needs: ["web:build"]
+  script:
+    - cp -R web/dist/scrinium/browser/. internal/web/dist/
+    - |
+      for target in linux/amd64 linux/arm64 windows/amd64 darwin/arm64; do
+        os=${target%/*}; arch=${target#*/}; ext=""; [ "$os" = windows ] && ext=".exe"
+        CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath \
+          -ldflags "-s -w -X github.com/onlitest/scrinium/internal/app.Version=${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}" \
+          -o "dist/scrinium-server-${os}-${arch}${ext}" ./cmd/scrinium-server
+      done
+    - cd dist && sha256sum * > SHA256SUMS
+  artifacts:
+    paths: [dist/]
+    expire_in: 1 month
+
+sbom:
+  stage: build
+  image:
+    # La variante debug contiene la shell che serve al runner.
+    name: anchore/syft:debug
+    entrypoint: [""]
+  script:
+    - /syft scan dir:. -o cyclonedx-json=sbom.cdx.json
+  artifacts:
+    paths: [sbom.cdx.json]
+    expire_in: 1 year
+
+# Controllo automatico di accessibilità (WCAG 2.1 AA, L. 4/2004) di ogni
+# schermata, contro il binario appena compilato. L'immagine contiene già i
+# browser: la versione dev'essere quella di @playwright/test in web/.
+web:a11y:
+  extends: .node
+  stage: package
+  image: mcr.microsoft.com/playwright:v1.66.1-noble
+  needs: ["server:build"]
+  script:
+    - mkdir -p ../bin && cp ../dist/scrinium-server-linux-amd64 ../bin/scrinium-server
+    - npx playwright test -c e2e/playwright.config.ts '/1[578]-'
+  artifacts:
+    when: on_failure
+    paths: [web/e2e/playwright-report, web/playwright-report, web/test-results]
+    expire_in: 1 week
+
+# Immagine del server d'istituto nel Container Registry di GitLab. Quella
+# pubblica la copia docker:github.
+docker:image:
+  stage: package
+  image: docker:27
+  services: ["docker:27-dind"]
+  needs: ["go:test", "web:test", "nonrejoin"]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - TAG=${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}
+    - docker build -f deploy/docker/Dockerfile --build-arg VERSION=$TAG -t "$CI_REGISTRY_IMAGE:$TAG" .
+    - docker push "$CI_REGISTRY_IMAGE:$TAG"
+    - |
+      if [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then
+        docker tag "$CI_REGISTRY_IMAGE:$TAG" "$CI_REGISTRY_IMAGE:latest"
+        docker push "$CI_REGISTRY_IMAGE:latest"
+      fi
+
+# Installer dell'app per Windows, creato su Linux: Wails lì non usa cgo e NSIS
+# c'è anche per Linux. Senza firma Authenticode (US-01).
+# L'app per macOS si firma e si notarizza da un Mac: vedi
+# docs/11-repository-ci-e-rilascio.md.
+desktop:windows:
+  extends: .go
+  stage: package
+  needs: ["web:build"]
+  script:
+    - apt-get update -qq && apt-get install -y -qq nsis
+    - cp -R web/dist/scrinium/browser/. internal/web/dist/
+    - make windows-installer VERSION="${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}"
+    - cd desktop/build/bin && sha256sum scrinium-amd64-installer.exe > scrinium-amd64-installer.exe.sha256
+  artifacts:
+    paths:
+      - desktop/build/bin/scrinium-amd64-installer.exe
+      - desktop/build/bin/scrinium-amd64-installer.exe.sha256
+    expire_in: 1 month
+
+# I file della release vanno nel Package Registry, dove non scadono come gli
+# artefatti della pipeline.
+release:upload:
+  extends: .go
+  stage: release
+  needs:
+    - release:check
+    - server:build
+    - sbom
+    - desktop:windows
+    # Niente release se i test falliscono.
+    - {job: "go:test", artifacts: false}
+    - {job: "nonrejoin", artifacts: false}
+    - {job: "web:test", artifacts: false}
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - |
+      go run ./tools/release bundle -tag "$CI_COMMIT_TAG" -package-url "$GITHUB_URL/releases/download/$CI_COMMIT_TAG" -out bundle \
+        -windows desktop/build/bin/scrinium-amd64-installer.exe -macos macos/scrinium-macos-universal.dmg
+    - |
+      for f in dist/* sbom.cdx.json desktop/build/bin/scrinium-amd64-installer.exe* bundle/release.json; do
+        curl --fail-with-body --silent --show-error --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+          --upload-file "$f" "$PACKAGE_URL/$(basename "$f")"
+      done
+  artifacts:
+    paths: [bundle/]
+    expire_in: 1 month
+
+release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  needs: ["release:upload"]
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - echo "Release $CI_COMMIT_TAG"
+  release:
+    tag_name: $CI_COMMIT_TAG
+    description: bundle/release-notes.md
+    assets:
+      links:
+        - name: App per Windows (installer)
+          url: $PACKAGE_URL/scrinium-amd64-installer.exe
+          link_type: package
+        - name: App per Windows (SHA-256)
+          url: $PACKAGE_URL/scrinium-amd64-installer.exe.sha256
+        - name: App per macOS (DMG)
+          url: $PACKAGE_URL/scrinium-macos-universal.dmg
+          link_type: package
+        - name: App per macOS (SHA-256)
+          url: $PACKAGE_URL/scrinium-macos-universal.dmg.sha256
+        - name: Server per Linux (amd64)
+          url: $PACKAGE_URL/scrinium-server-linux-amd64
+          link_type: package
+        - name: Server per Linux (arm64)
+          url: $PACKAGE_URL/scrinium-server-linux-arm64
+          link_type: package
+        - name: Server per Windows (amd64)
+          url: $PACKAGE_URL/scrinium-server-windows-amd64.exe
+          link_type: package
+        - name: Server per macOS (arm64)
+          url: $PACKAGE_URL/scrinium-server-darwin-arm64
+          link_type: package
+        - name: Server (SHA-256)
+          url: $PACKAGE_URL/SHA256SUMS
+        - name: SBOM (CycloneDX)
+          url: $PACKAGE_URL/sbom.cdx.json
+
+# Codice, tag e release pubblica su GitHub. Si può rilanciare: vedi
+# docs/specs/rilascio.md §3.4. GITHUB_TOKEN è una variabile protetta.
+release:github:
+  extends: .go
+  stage: release
+  needs:
+    - release:upload
+    - release:check
+    - server:build
+    - sbom
+    - desktop:windows
+    - {job: "release", artifacts: false}
+  rules:
+    - if: $CI_COMMIT_TAG
+  variables:
+    GIT_DEPTH: 0
+  script:
+    - |
+      go run ./tools/release github -tag "$CI_COMMIT_TAG" -notes bundle/release-notes.md \
+        bundle/release.json dist/* sbom.cdx.json macos/scrinium-macos-universal.dmg* \
+        desktop/build/bin/scrinium-amd64-installer.exe*
+
+# La stessa immagine del server, nel registro pubblico. «latest» è l'ultima
+# versione definitiva.
+docker:github:
+  stage: release
+  image: docker:27
+  services: ["docker:27-dind"]
+  needs:
+    - {job: "docker:image", artifacts: false}
+    - {job: "release:github", artifacts: false}
+  rules:
+    - if: $CI_COMMIT_TAG
+  variables:
+    GIT_STRATEGY: none
+    PUBLIC_IMAGE: ghcr.io/onlitest/scrinium
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - echo "$GHCR_TOKEN" | docker login -u "$GHCR_USER" --password-stdin ghcr.io
+    - docker pull "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG"
+    - docker tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG" "$PUBLIC_IMAGE:$CI_COMMIT_TAG"
+    - docker push "$PUBLIC_IMAGE:$CI_COMMIT_TAG"
+    - |
+      if echo "$CI_COMMIT_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+        docker tag "$PUBLIC_IMAGE:$CI_COMMIT_TAG" "$PUBLIC_IMAGE:latest"
+        docker push "$PUBLIC_IMAGE:latest"
+      fi
+
+# Ripubblica il ramo main del sito con i nuovi dati, solo per le versioni
+# definitive. Chi invia il tag deve poter avviare pipeline in quel progetto.
+site:
+  stage: release
+  needs: ["release:github"]
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+  trigger:
+    project: onlitest/scrinium/website
+    branch: main
+    strategy: depend

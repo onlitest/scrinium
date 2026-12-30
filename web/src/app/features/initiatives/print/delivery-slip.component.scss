@@ -1,0 +1,135 @@
+/* Kept free for the staples along the top and bottom edges. */
+$staple-band: 4.8mm;
+
+/* Stub, centre, right. With the 15 mm print margins, which stay attached to
+   the outer panels, the three panels of paper are equally wide (≈ 70 mm). */
+:host {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  font-size: 8pt;
+  line-height: 1.2;
+}
+
+/* The global print style sets a font size on every element. */
+:host * {
+  margin: 0;
+  font-size: inherit;
+}
+
+.stub {
+  grid-area: 1 / 1 / -1 / 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: $staple-band 3mm $staple-band 0;
+  border-right: 1px dashed #000;
+  overflow-wrap: anywhere;
+}
+
+.cut {
+  font-style: italic;
+}
+
+.class {
+  margin-top: 0.5mm;
+  font-size: 9pt;
+  font-weight: 600;
+}
+
+.student {
+  margin-top: 1mm;
+  font-size: 13pt;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.username {
+  grid-column: 2 / -1;
+  min-width: 0;
+  padding: $staple-band 0 0 3mm;
+}
+
+.box {
+  height: 11.2mm;
+  padding: 0.8mm 2mm;
+  border: 0.3mm solid var(--control);
+  border-radius: 1.5mm;
+  background: var(--sand);
+  print-color-adjust: exact;
+}
+
+.captions {
+  display: flex;
+  justify-content: space-between;
+}
+
+.caption {
+  font-size: 7.5pt;
+}
+
+.value {
+  font-size: var(--font-size);
+}
+
+/* One line, or two full ones for the longest pseudonyms (127 characters). */
+.pseudonym {
+  line-height: 1.15;
+  word-break: break-all;
+}
+
+.password {
+  --font-size: 15pt;
+
+  white-space: nowrap;
+}
+
+.access {
+  min-width: 0;
+  padding: 1.2mm 3mm 0 5mm;
+}
+
+.initiative {
+  display: -webkit-box;
+  margin-top: 0.4mm;
+  overflow: hidden;
+  font-size: 9pt;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.warning {
+  margin-top: 0.5mm;
+  font-size: 7.8pt;
+  line-height: 1.15;
+}
+
+.notes {
+  min-width: 0;
+  padding: 1.2mm 0 0 6mm;
+  font-size: 7.7pt;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+/* Fold marks between the centre and the right part. */
+.fold {
+  position: absolute;
+  left: calc(100% * 2.25 / 3.25);
+  height: 2.5mm;
+  border-left: 0.35mm solid #000;
+}
+
+.top {
+  top: 0;
+}
+
+.bottom {
+  bottom: 0;
+}

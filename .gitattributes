@@ -1,0 +1,3 @@
+# Testo sempre con fine riga LF, anche su Windows con core.autocrlf=true:
+# gofmt e i test lo richiedono.
+* text=auto eol=lf

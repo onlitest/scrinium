@@ -1,0 +1,40 @@
+# Server d'istituto con SQLite (configurazione minima).
+# In produzione esporre la porta solo sulla LAN della scuola e dietro HTTPS
+# (reverse proxy con certificato interno). Mai su Internet.
+services:
+  scrinium:
+    image: ghcr.io/onlitest/scrinium:latest
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - scrinium-data:/data
+      # Cartella dei backup: metterla su un altro disco o su un NAS. Deve
+      # essere scrivibile dall'utente 65532 (nonroot).
+      - ${SCRINIUM_BACKUP_HOST_DIR:-./backup}:/backup
+    environment:
+      SCRINIUM_BACKUP_DIR: /backup
+      # Dietro un reverse proxy: il suo indirizzo come lo vede Scrinium, perché
+      # il Registro salvi l'indirizzo di chi consulta e non quello del proxy.
+      # Solo i proxy, mai l'intera LAN (docs/02-architettura.md).
+      # SCRINIUM_TRUSTED_PROXIES: 172.18.0.1
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
+  # Variante PostgreSQL: decommentare e impostare SCRINIUM_DB_DRIVER/DSN.
+  # postgres:
+  #   image: postgres:17-alpine
+  #   environment:
+  #     POSTGRES_DB: scrinium
+  #     POSTGRES_USER: scrinium
+  #     POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
+  #   volumes:
+  #     - pg-data:/var/lib/postgresql/data
+
+volumes:
+  scrinium-data:

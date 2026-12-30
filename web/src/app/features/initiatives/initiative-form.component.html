@@ -1,0 +1,284 @@
+<header class="page-head">
+  <h1>{{ heading() }}</h1>
+  @if (year(); as y) {
+    <p class="sub">Anno scolastico {{ y.label }}</p>
+  }
+  <app-guide-link [guide]="template()?.guide ?? 'altra-piattaforma'" />
+</header>
+
+@switch (state()) {
+  @case ('loading') {
+    <p role="status">Caricamento…</p>
+  }
+  @case ('no-year') {
+    <p class="notice">
+      Non c'è un anno scolastico aperto: apri l'anno prima di creare un'iniziativa.
+    </p>
+  }
+  @case ('error') {
+    <p class="alert" role="alert">Non è stato possibile caricare l'iniziativa.</p>
+  }
+  @case ('ready') {
+    <form class="card form" (submit)="save($event)" novalidate>
+      <app-required-note />
+      <div class="field">
+        <label for="if-name">Nome</label>
+        <input
+          id="if-name"
+          aria-required="true"
+          type="text"
+          autocomplete="off"
+          [attr.aria-invalid]="invalid('name')"
+          [attr.aria-describedby]="describedBy('name')"
+          [value]="values().name"
+          (input)="setText('name', $event)"
+        />
+        @if (errors().name; as e) {
+          <span id="if-name-error" class="error">{{ e }}</span>
+        }
+      </div>
+      @if (templateForm(); as t) {
+        <ng-container
+          [ngComponentOutlet]="t.fields"
+          [ngComponentOutletInputs]="{ form: t, part: 'services' }"
+        />
+      }
+      <div class="field">
+        <label for="if-system">Sistema IA</label>
+        <input
+          id="if-system"
+          aria-required="true"
+          type="text"
+          autocomplete="off"
+          [attr.aria-invalid]="invalid('ai_system')"
+          [attr.aria-describedby]="describedBy('ai_system')"
+          [value]="values().ai_system"
+          (input)="setText('ai_system', $event)"
+        />
+        @if (errors().ai_system; as e) {
+          <span id="if-ai_system-error" class="error">{{ e }}</span>
+        }
+      </div>
+      <div class="field">
+        <label for="if-partner">Partner IA</label>
+        <input
+          id="if-partner"
+          aria-required="true"
+          type="text"
+          autocomplete="off"
+          [attr.aria-invalid]="invalid('ai_partner')"
+          [attr.aria-describedby]="describedBy('ai_partner')"
+          [value]="values().ai_partner"
+          (input)="setText('ai_partner', $event)"
+        />
+        @if (errors().ai_partner; as e) {
+          <span id="if-ai_partner-error" class="error">{{ e }}</span>
+        }
+      </div>
+      <div class="field">
+        <label for="if-purpose">Finalità</label>
+        <textarea
+          id="if-purpose"
+          aria-required="true"
+          rows="3"
+          [attr.aria-invalid]="invalid('purpose')"
+          [attr.aria-describedby]="describedBy('purpose', 'if-purpose-hint')"
+          [value]="values().purpose"
+          (input)="setText('purpose', $event)"
+        ></textarea>
+        @if (errors().purpose; as e) {
+          <span id="if-purpose-error" class="error">{{ e }}</span>
+        }
+        <span id="if-purpose-hint" class="hint">{{ warning }}</span>
+      </div>
+      <div class="field">
+        <label for="if-cohorts">Coorti</label>
+        <textarea
+          id="if-cohorts"
+          aria-required="true"
+          rows="2"
+          [attr.aria-invalid]="invalid('cohorts')"
+          [attr.aria-describedby]="describedBy('cohorts', 'if-cohorts-hint')"
+          [value]="values().cohorts"
+          (input)="setText('cohorts', $event)"
+        ></textarea>
+        @if (errors().cohorts; as e) {
+          <span id="if-cohorts-error" class="error">{{ e }}</span>
+        }
+        <span id="if-cohorts-hint" class="hint">{{ warning }}</span>
+      </div>
+      <div class="field">
+        <label for="if-description">Descrizione (facoltativa)</label>
+        <textarea
+          id="if-description"
+          rows="3"
+          [attr.aria-invalid]="invalid('description')"
+          [attr.aria-describedby]="describedBy('description', 'if-description-hint')"
+          [value]="values().description"
+          (input)="setText('description', $event)"
+        ></textarea>
+        @if (errors().description; as e) {
+          <span id="if-description-error" class="error">{{ e }}</span>
+        }
+        <span id="if-description-hint" class="hint">{{ warning }}</span>
+      </div>
+      <div class="field narrow">
+        <label for="if-expires">Scadenza</label>
+        <input
+          id="if-expires"
+          aria-required="true"
+          type="date"
+          [attr.aria-invalid]="invalid('expires_on')"
+          [attr.aria-describedby]="describedBy('expires_on')"
+          [value]="values().expires_on"
+          (input)="setText('expires_on', $event)"
+        />
+        @if (errors().expires_on; as e) {
+          <span id="if-expires_on-error" class="error">{{ e }}</span>
+        }
+      </div>
+      @if (overrideNeeded()) {
+        <div class="field">
+          <label for="if-override">Motivo della proroga</label>
+          <textarea
+            id="if-override"
+            aria-required="true"
+            rows="2"
+            [attr.aria-invalid]="invalid('expiry_override_reason')"
+            [attr.aria-describedby]="describedBy('expiry_override_reason', 'if-override-hint')"
+            [value]="values().expiry_override_reason"
+            (input)="setText('expiry_override_reason', $event)"
+          ></textarea>
+          @if (errors().expiry_override_reason; as e) {
+            <span id="if-expiry_override_reason-error" class="error">{{ e }}</span>
+          }
+          <span id="if-override-hint" class="hint"
+            >La scadenza supera la fine dell'anno scolastico: spiega perché.</span
+          >
+        </div>
+      }
+
+      @if (creating()) {
+        <fieldset class="accounts">
+          <legend>Utenze sulla piattaforma IA</legend>
+          <p class="hint">Queste scelte non si possono cambiare dopo la creazione.</p>
+          @if (templateForm(); as t) {
+            <ng-container
+              [ngComponentOutlet]="t.fields"
+              [ngComponentOutletInputs]="{ form: t, part: 'address' }"
+            />
+          } @else {
+            <label class="check">
+              <input
+                type="checkbox"
+                [checked]="values().requires_initial_password"
+                (change)="setPassword($event)"
+              />
+              Serve una password iniziale
+            </label>
+          }
+          <div class="field narrow">
+            <label for="if-format">Formato del nome utente IA</label>
+            <select id="if-format" (change)="setFormat($event)">
+              @for (f of formats(); track f.value) {
+                <option [value]="f.value" [selected]="values().id_format === f.value">
+                  {{ f.label }}
+                </option>
+              }
+            </select>
+          </div>
+          <div class="field narrow">
+            <label for="if-prefix">Prefisso (facoltativo)</label>
+            <input
+              id="if-prefix"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="16"
+              [attr.aria-invalid]="invalid('id_prefix')"
+              [attr.aria-describedby]="describedBy('id_prefix', 'if-example')"
+              [value]="values().id_prefix"
+              (input)="setText('id_prefix', $event)"
+            />
+            @if (errors().id_prefix; as e) {
+              <span id="if-id_prefix-error" class="error">{{ e }}</span>
+            }
+          </div>
+          @if (!templateForm()) {
+            <div class="field narrow">
+              <label for="if-suffix">Suffisso (facoltativo)</label>
+              <input
+                id="if-suffix"
+                type="text"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                [attr.aria-invalid]="invalid('id_suffix')"
+                [attr.aria-describedby]="describedBy('id_suffix', 'if-suffix-hint if-example')"
+                [value]="values().id_suffix"
+                (input)="setText('id_suffix', $event)"
+              />
+              @if (errors().id_suffix; as e) {
+                <span id="if-id_suffix-error" class="error">{{ e }}</span>
+              }
+              <span id="if-suffix-hint" class="hint"
+                >Per esempio @scuola.edu.it, se la piattaforma vuole un indirizzo mail.</span
+              >
+            </div>
+          }
+          <p id="if-example" class="hint example">Esempio: {{ example() }}</p>
+        </fieldset>
+      }
+      @if (templateForm(); as t) {
+        <ng-container
+          [ngComponentOutlet]="t.fields"
+          [ngComponentOutletInputs]="{ form: t, part: 'accounts' }"
+        />
+      }
+
+      <div class="field">
+        <label for="if-instructions">Istruzioni per lo studente</label>
+        <textarea
+          id="if-instructions"
+          rows="4"
+          [attr.aria-invalid]="invalid('student_instructions')"
+          [attr.aria-describedby]="describedBy('student_instructions', 'if-instructions-hint')"
+          [value]="values().student_instructions"
+          (input)="setText('student_instructions', $event)"
+        ></textarea>
+        @if (errors().student_instructions; as e) {
+          <span id="if-student_instructions-error" class="error">{{ e }}</span>
+        }
+        <span id="if-instructions-hint" class="hint"
+          >Stampate sul tagliando, un punto per riga: al massimo 4 righe di 60 caratteri. Se lasci
+          vuoto si usa il testo predefinito.</span
+        >
+      </div>
+      <p class="slip-title" id="if-slip-title">Anteprima del tagliando</p>
+      <div class="slip-preview" role="region" aria-labelledby="if-slip-title" tabindex="0">
+        <div class="print-sheet slip-paper">
+          <app-delivery-slip
+            [item]="sampleSlip()"
+            [schoolName]="schoolName()"
+            [initiativeName]="values().name.trim() || 'Nome dell\'iniziativa'"
+            [validUntil]="values().expires_on"
+            [instructions]="instructions()"
+          />
+        </div>
+      </div>
+
+      @if (templateForm(); as t) {
+        <p class="notice">{{ t.notice }}</p>
+      }
+      @if (saveError()) {
+        <p class="alert" role="alert">{{ saveError() }}</p>
+      }
+      <div class="actions">
+        <button class="btn" type="submit" [disabled]="busy()">
+          {{ creating() ? 'Crea iniziativa' : 'Salva' }}
+        </button>
+        <button class="btn btn-secondary" type="button" (click)="cancel()">Annulla</button>
+      </div>
+    </form>
+  }
+}

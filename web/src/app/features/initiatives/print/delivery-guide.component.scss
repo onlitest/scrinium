@@ -1,0 +1,59 @@
+:host {
+  display: block;
+  height: 100%;
+  padding: 2mm 0;
+  font-size: 8.3pt;
+  line-height: 1.24;
+}
+
+/* The global print style sets a font size on every element. */
+:host * {
+  margin: 0;
+  font-size: inherit;
+}
+
+.head {
+  display: flex;
+  gap: 5mm;
+  align-items: baseline;
+  margin-bottom: 1.5mm;
+  padding-bottom: 0.8mm;
+  border-bottom: 0.3mm solid var(--control);
+}
+
+.title {
+  font-size: 12pt;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.class {
+  font-size: 10pt;
+  white-space: nowrap;
+}
+
+.initiative {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  font-size: 9pt;
+  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: 60mm 1fr 1fr;
+  gap: 4mm;
+}
+
+.who {
+  margin-bottom: 0.6mm;
+  font-size: 8.8pt;
+  font-weight: 700;
+}
+
+ol {
+  padding-left: 4mm;
+}

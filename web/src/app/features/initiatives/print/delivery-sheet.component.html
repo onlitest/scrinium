@@ -1,0 +1,48 @@
+<section class="preview" aria-labelledby="slips-title">
+  <div class="head no-print">
+    <h2 id="slips-title" #heading tabindex="-1">Tagliandi da consegnare</h2>
+    <p class="hint">
+      Ogni classe inizia su un foglio nuovo. Stampa su A4 verticale, al 100%, poi segui le
+      istruzioni all'inizio di ogni classe.
+    </p>
+    <div class="actions">
+      <button class="btn" type="button" (click)="print()">Stampa</button>
+      <button class="btn btn-secondary" type="button" (click)="closed.emit()">Chiudi</button>
+    </div>
+  </div>
+
+  <div
+    class="print-sheet print-flow pages"
+    role="group"
+    aria-label="Fogli da stampare"
+    tabindex="0"
+  >
+    @for (block of blocks(); track $index) {
+      @for (page of block.pages; track $index) {
+        <div class="page" data-page>
+          @for (slot of page; track $index) {
+            @if (slot === 'instructions') {
+              <div class="slot" data-slot="instructions">
+                <app-delivery-guide
+                  [className]="block.className"
+                  [count]="block.count"
+                  [initiativeName]="initiativeName()"
+                />
+              </div>
+            } @else {
+              <div class="slot" data-slot="slip">
+                <app-delivery-slip
+                  [item]="slot"
+                  [schoolName]="schoolName()"
+                  [initiativeName]="initiativeName()"
+                  [validUntil]="validUntil()"
+                  [instructions]="points()"
+                />
+              </div>
+            }
+          }
+        </div>
+      }
+    }
+  </div>
+</section>

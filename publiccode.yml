@@ -1,0 +1,80 @@
+# Metadati per il catalogo Developers Italia (standard publiccode.yml).
+# softwareVersion e releaseDate li scrive `make release`.
+publiccodeYmlVersion: "0"
+
+name: Scrinium
+url: "https://github.com/onlitest/scrinium.git"
+landingURL: "https://github.com/onlitest/scrinium"
+logo: web/public/brand/mark-small.svg
+platforms:
+  - windows
+  - mac
+  - linux
+  - web
+
+categories:
+  - identity-management
+  - compliance-management
+  - it-security
+
+developmentStatus: development
+softwareType: "standalone/desktop"
+
+intendedAudience:
+  countries:
+    - IT
+  scope:
+    - education
+
+description:
+  it:
+    shortDescription: >-
+      Gestore della tabella di transcodifica pseudonimi-studenti per l'uso
+      dell'IA a scuola (DM 215/2026).
+    longDescription: >-
+      Scrinium permette alle istituzioni scolastiche di generare e custodire
+      gli pseudonimi con cui gli studenti usano i sistemi di intelligenza
+      artificiale, secondo il DM 215/2026 e il relativo Allegato tecnico.
+
+
+      Le identità sono cifrate prima di lasciare il dispositivo di chi lavora.
+      Gli accessi sono nominativi, con autenticazione a due fattori, solo per il
+      Dirigente Scolastico e i docenti che ha abilitato. Ogni consultazione ha
+      una causale e finisce in un registro che rileva le manomissioni. A fine
+      anno scolastico i dati si cancellano in modo irreversibile, anche dai
+      backup, distruggendo le chiavi.
+
+
+      Funziona come applicazione desktop su un solo computer o come server
+      d'istituto, senza servizi cloud. Non ha collegamenti con i sistemi di IA:
+      verso di loro esce solo un file di pseudonimi scaricato da una persona.
+    features:
+      - Pseudonimi casuali a 128 bit, diversi per anno e iniziativa
+      - Cifratura delle identità sul dispositivo dell'utente
+      - Autenticazione a due fattori (TOTP) o con il provider della scuola
+      - Importazione di classi e studenti da Excel
+      - Fogli di consegna delle credenziali da stampare
+      - Registro delle consultazioni con catena di impronte e OpenTimestamps
+      - Backup cifrati, foglio di recupero e rotazione delle chiavi
+      - Cancellazione annuale irreversibile con verbale
+      - Verbali, fascicolo dell'iniziativa e scheda tecnica in PDF
+    documentation: "https://github.com/onlitest/scrinium/blob/main/docs/README.md"
+    screenshots:
+      - docs/screenshots/iniziativa.png
+      - docs/screenshots/studenti.png
+      - docs/screenshots/registro.png
+
+legal:
+  license: EUPL-1.2
+  mainCopyrightOwner: Onlitest APS
+
+maintenance:
+  type: internal
+  contacts:
+    - name: Giacomo Olivero
+      affiliation: Onlitest APS
+
+localisation:
+  localisationReady: false
+  availableLanguages:
+    - it

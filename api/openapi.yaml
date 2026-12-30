@@ -1,0 +1,4469 @@
+openapi: 3.1.0
+info:
+  title: Scrinium internal API
+  version: 0.1.0
+  description: |
+    Internal JSON API of Scrinium. The only client is the Scrinium SPA, served
+    from the same origin. This file is the contract for slice 1 (first run,
+    authentication with the embedded OpenID Provider, school years, students
+    and classes), slice 2 (AI initiatives, credentials, consultations and
+    step-up), slice 3 (teachers, grants and lookups), slice 4 (backup,
+    restore, recovery and key rotation), slice 5 (closing of the year,
+    cleanup of the students and PDF reports), slice 6 (password change and
+    reactivation of teachers) and slice 7 (register, integrity and anchoring).
+    Behavioural rules that do not fit OpenAPI are in `docs/specs/fetta-1.md`
+    to `docs/specs/fetta-7.md`.
+
+    Conventions:
+    - JSON bodies and responses use `snake_case`.
+    - Binary values (ciphertexts, keys, salts) travel as base64url without
+      padding (RFC 4648 §5).
+    - Errors always have the shape `{"error": {"code", "message", "fields"?}}`.
+      Messages never contain personal data or pseudonyms.
+    - Every response carries `Cache-Control: no-store` and the security
+      headers set by `internal/httpapi`.
+    - No cookies. The session is an opaque bearer token returned by
+      `POST /auth/callback` and sent as `Authorization: Bearer <token>`.
+      The server never sets cookies, so no CSRF token is needed.
+    - The login runs entirely through `fetch` (no page navigation, no
+      redirect to follow): this works both in browsers and in the desktop
+      webview, whose custom scheme follows no redirects and keeps no cookies.
+      The OIDC endpoints of the embedded provider keep their standard
+      302 behaviour and answer JSON instead only when the request carries
+      `Accept: application/json`.
+    - Step-up: the routes marked 🔐 (export, print, new password, revoke,
+      replace) require the session's `auth_time` to be at most 15 minutes
+      old, otherwise `401 step_up_required` (the session stays valid). The
+      client repeats the login with `step_up: true` and sends its current
+      bearer to `POST /auth/callback`, which replaces that session.
+    - Order of the checks on a protected route: session → role → step-up →
+      grant (teachers) → validation → status → logic. A resource of another school, or one that
+      does not exist, is `404 not_found`.
+    - Instants in responses are RFC 3339 UTC strings with milliseconds;
+      dates are `YYYY-MM-DD`.
+servers:
+  - url: /
+tags:
+  - name: system
+  - name: setup
+  - name: activation
+  - name: auth
+  - name: oidc
+  - name: me
+  - name: school-years
+  - name: classes
+  - name: students
+  - name: audit
+  - name: initiatives
+  - name: credentials
+  - name: users
+  - name: grants
+  - name: consultations
+  - name: backups
+  - name: restore
+  - name: recovery
+  - name: keys
+  - name: compliance
+
+paths:
+  /api/v1/health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      security: []
+      responses:
+        "200":
+          description: Process and database are healthy.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, version]
+                properties:
+                  status: { type: string, const: ok }
+                  version: { type: string }
+        "503":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/setup/status:
+    get:
+      tags: [setup]
+      operationId: getSetupStatus
+      security: []
+      description: Tells the SPA which first-run steps are done (US-02).
+      responses:
+        "200":
+          description: Setup status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SetupStatus"
+
+  /api/v1/setup:
+    post:
+      tags: [setup]
+      operationId: postSetup
+      security: []
+      description: |
+        First run only (US-02, US-03). Creates the school and the first
+        principal (role `principal`, status `invited`) and returns a one-time
+        activation code valid 72 hours. The acknowledgement of the initial
+        notice is recorded in the audit log.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetupRequest"
+      responses:
+        "201":
+          description: School and principal created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [activation_code]
+                properties:
+                  activation_code: { type: string, description: "Opaque, single use, valid 72 h." }
+        "400":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`already_configured`: a school already exists."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/activation/start:
+    post:
+      tags: [activation]
+      operationId: startActivation
+      security: []
+      description: |
+        Starts the activation of an invited account with its activation code
+        (US-05). Returns the Argon2id parameters, including a fresh per-user
+        salt, that the client uses to derive `auth_secret` and `unlock_key`
+        from the password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activation_code]
+              properties:
+                activation_code: { type: string }
+      responses:
+        "200":
+          description: Activation started.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [activation_id, user, argon2]
+                properties:
+                  activation_id: { type: string }
+                  user:
+                    type: object
+                    required: [first_name, last_name, role, username]
+                    properties:
+                      username: { type: [string, "null"], description: "The username of an account being reactivated (US-38), otherwise null." }
+                      first_name: { type: string }
+                      last_name: { type: string }
+                      role: { $ref: "#/components/schemas/Role" }
+                  argon2: { $ref: "#/components/schemas/Argon2Params" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          description: "`invalid_activation_code`: unknown, used or expired code."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/activation/{activation_id}/totp:
+    post:
+      tags: [activation]
+      operationId: createActivationTotp
+      security: []
+      description: |
+        Generates the TOTP secret for the account being activated
+        (RFC 6238, SHA-1, 6 digits, 30 s). Calling it again replaces the
+        previous secret.
+      parameters:
+        - $ref: "#/components/parameters/ActivationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username]
+              properties:
+                username:
+                  $ref: "#/components/schemas/Username"
+      responses:
+        "200":
+          description: TOTP secret.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [secret, otpauth_uri]
+                properties:
+                  secret: { type: string, description: "Base32 (RFC 4648), no padding, at least 160 bits." }
+                  otpauth_uri: { type: string, description: "otpauth://totp/Scrinium:<username>?secret=…&issuer=Scrinium (username normalized: trimmed, lowercase)" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/activation/{activation_id}/complete:
+    post:
+      tags: [activation]
+      operationId: completeActivation
+      security: []
+      description: |
+        Completes the activation: sets the username, stores the hash of
+        `auth_secret` (first factor of the embedded OpenID Provider), checks a
+        current TOTP code (second factor), stores the user's key pair (private
+        key already encrypted by the client) and binds the OIDC identity. The
+        activation code becomes unusable. The user becomes `active`. An account
+        being reactivated (US-38) keeps its username: any other one gives `400`
+        with `fields.username`. Audit `user.activated` or `user.reactivated`.
+      parameters:
+        - $ref: "#/components/parameters/ActivationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, auth_secret, totp_code, public_key, encrypted_private_key]
+              properties:
+                username: { $ref: "#/components/schemas/Username" }
+                auth_secret: { $ref: "#/components/schemas/AuthSecret" }
+                totp_code: { type: string, pattern: "^[0-9]{6}$" }
+                public_key: { $ref: "#/components/schemas/PublicKey" }
+                encrypted_private_key: { $ref: "#/components/schemas/Envelope" }
+      responses:
+        "204":
+          description: Account active.
+        "400":
+          description: "`invalid_request` (fields) or `invalid_totp`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`username_taken`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: authLogin
+      security: []
+      description: |
+        Starts the OIDC Authorization Code flow with PKCE (S256), `state` and
+        `nonce`; the relying party keeps the verifier and nonce for 10
+        minutes, keyed by `state`. Returns the authorization URL instead of
+        redirecting. `step_up: true` adds `max_age=900`. `return_to` is a
+        same-origin path (starting with a single `/`, not `//`); anything
+        else is replaced by `/`. It is echoed back by `/auth/callback`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                return_to: { type: string }
+                step_up: { type: boolean }
+      responses:
+        "200":
+          description: Authorization URL to fetch next (same origin for the embedded provider).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [authorize_url]
+                properties:
+                  authorize_url: { type: string, description: "e.g. /oidc/authorize?client_id=…&code_challenge=…" }
+
+  /auth/callback:
+    post:
+      tags: [auth]
+      operationId: authCallback
+      security: []
+      description: |
+        Exchanges the code (in-process with the embedded provider), verifies
+        the ID token (signature, iss, aud, nonce, state, exp, MFA via
+        `amr`/`acr`, `auth_time`) and looks up an `active` user by
+        (issuer, subject). On success creates a session and returns its
+        token. `state` is single use. If the request carries a valid
+        `Authorization: Bearer` of the same user (step-up), that session is
+        closed and replaced by the new one in the same transaction; a bearer
+        of another user, or an invalid one, is ignored. On failure records the attempt in the
+        audit log, creates no session and answers 400 with one of the codes
+        shown by `/login-error?code=`: `invalid_state`, `token_invalid`,
+        `mfa_required`, `unknown_user`, `access_denied`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [state]
+              properties:
+                code: { type: string }
+                state: { type: string }
+                error: { type: string, description: "OIDC error returned by the provider instead of a code." }
+      responses:
+        "200":
+          description: Session created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session_token, expires_at, return_to]
+                properties:
+                  session_token: { type: string, description: "Opaque, at least 256 bits, base64url. Only its SHA-256 is stored." }
+                  expires_at: { type: string, format: date-time }
+                  return_to: { type: string }
+        "400":
+          $ref: "#/components/responses/Error"
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: authLogout
+      description: Invalidates the session of the bearer token on the server (the embedded provider keeps no session of its own).
+      responses:
+        "204":
+          description: Session closed.
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /auth/session:
+    get:
+      tags: [auth]
+      operationId: getSession
+      responses:
+        "200":
+          description: Current session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /oidc/.well-known/openid-configuration:
+    get:
+      tags: [oidc]
+      operationId: oidcDiscovery
+      security: []
+      description: |
+        Discovery document of the embedded OpenID Provider. Present only when
+        `SCRINIUM_OIDC_ISSUER` is empty. The provider also serves
+        `/oidc/authorize`, `/oidc/token`, `/oidc/keys` and
+        `/oidc/end_session` with standard OIDC semantics. Only the
+        `authorization_code` grant with PKCE is supported; ID tokens are
+        signed with ES256.
+      responses:
+        "200":
+          description: Discovery document.
+
+  /oidc/authorize:
+    get:
+      tags: [oidc]
+      operationId: oidcAuthorize
+      security: []
+      description: |
+        Standard OIDC authorization endpoint. For a valid request the
+        embedded provider stores an authorization request (valid 10 minutes)
+        and redirects (302) to the SPA login page
+        `/login?auth_request=<auth_request_id>`. With
+        `Accept: application/json` it answers 200 with the same information
+        instead. An invalid request (unknown client, wrong redirect_uri,
+        missing PKCE) never redirects: 400 `invalid_request`.
+      responses:
+        "200":
+          description: "Only with `Accept: application/json`."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [auth_request_id, login_url]
+                properties:
+                  auth_request_id: { type: string }
+                  login_url: { type: string, description: "/login?auth_request=<id>" }
+        "302":
+          description: Redirect to the SPA login page.
+        "400":
+          $ref: "#/components/responses/Error"
+
+  /oidc/authorize/callback:
+    get:
+      tags: [oidc]
+      operationId: oidcAuthorizeCallback
+      security: []
+      description: |
+        Internal step of the embedded provider. After a successful
+        `/oidc/login/{auth_request_id}` it issues the authorization code and
+        redirects (302) to the relying party's redirect URI
+        (`<PublicURL>/auth/callback?code=…&state=…`). With
+        `Accept: application/json` it answers 200
+        `{"code", "state"}` instead, for the SPA to post to `POST /auth/callback`.
+        Before a successful login, or for an unknown id: 404 `unknown_auth_request`.
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: Authorization request id.
+          schema: { type: string }
+      responses:
+        "200":
+          description: "Only with `Accept: application/json`."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, state]
+                properties:
+                  code: { type: string }
+                  state: { type: string }
+        "302":
+          description: Redirect to the relying party with code and state.
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /oidc/login/{auth_request_id}/challenge:
+    post:
+      tags: [oidc]
+      operationId: oidcLoginChallenge
+      security: []
+      description: |
+        Returns the Argon2id parameters for a username, so that the client
+        can derive `auth_secret`. For an unknown username it returns
+        parameters with a deterministic fake salt, indistinguishable from a
+        real one (no user enumeration).
+      parameters:
+        - $ref: "#/components/parameters/AuthRequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username]
+              properties:
+                username: { type: string }
+      responses:
+        "200":
+          description: Parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [argon2]
+                properties:
+                  argon2: { $ref: "#/components/schemas/Argon2Params" }
+        "404":
+          description: "`unknown_auth_request`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /oidc/login/{auth_request_id}:
+    post:
+      tags: [oidc]
+      operationId: oidcLogin
+      security: []
+      description: |
+        Checks `auth_secret` (first factor, `amr: pwd`) and the TOTP code
+        (second factor, `amr: otp`). A TOTP code can be used only once.
+        After 5 failed attempts for the same username within 10 minutes the
+        account becomes `locked` and every further attempt answers
+        `423 account_locked`, even with correct credentials.
+      parameters:
+        - $ref: "#/components/parameters/AuthRequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, auth_secret, totp_code]
+              properties:
+                username: { type: string }
+                auth_secret: { $ref: "#/components/schemas/AuthSecret" }
+                totp_code: { type: string }
+      responses:
+        "200":
+          description: "Authenticated. `redirect_to` is `/oidc/authorize/callback?id=<auth_request_id>`; the SPA fetches it with `Accept: application/json`."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [redirect_to]
+                properties:
+                  redirect_to: { type: string }
+        "401":
+          description: "`invalid_credentials` (same code for every wrong factor and for unknown users)."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          $ref: "#/components/responses/Error"
+        "423":
+          description: "`account_locked`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/me/keys:
+    get:
+      tags: [me]
+      operationId: getMyKeys
+      description: |
+        Key material of the current user, all opaque to the server: the
+        encrypted private key with its Argon2id parameters, the registry key
+        wrapped for the user, the year keys and the keys of the initiatives
+        the user has a grant for (initiative not `closed`; for teachers only
+        grants active today), all wrapped for
+        the user (inner ECIES layer only: the server removes the epoch
+        layer).
+      responses:
+        "200":
+          description: Key material.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyKeys"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/me/password/start:
+    post:
+      tags: [me]
+      operationId: startPasswordChange
+      description: |
+        Argon2id parameters, with a fresh salt, for the new password of the
+        current user (US-37). Valid for 30 minutes; a new request replaces them.
+      responses:
+        "200":
+          description: Parameters for the new password.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [argon2]
+                properties:
+                  argon2: { $ref: "#/components/schemas/Argon2Params" }
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/me/password:
+    post:
+      tags: [me]
+      operationId: changePassword
+      description: |
+        Changes the password of the current user (US-37): checks the current
+        one and an unused TOTP code, then replaces in one transaction the first
+        factor and the encrypted private key. The key pair does not change. The
+        user's other sessions are closed. Wrong credentials count as a failed
+        login. Audit `user.password_changed`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_auth_secret, totp_code, auth_secret, encrypted_private_key]
+              properties:
+                current_auth_secret: { $ref: "#/components/schemas/AuthSecret" }
+                totp_code: { type: string, pattern: "^[0-9]{6}$" }
+                auth_secret: { $ref: "#/components/schemas/AuthSecret" }
+                encrypted_private_key: { $ref: "#/components/schemas/Envelope" }
+      responses:
+        "204":
+          description: Password changed.
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          description: "`invalid_credentials`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`password_change_not_started`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "423":
+          description: "`account_locked`: the fifth failure in 10 minutes, or an account already locked."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/school-years:
+    get:
+      tags: [school-years]
+      operationId: listSchoolYears
+      responses:
+        "200":
+          description: School years, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/SchoolYear" }
+        "401":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [school-years]
+      operationId: openSchoolYear
+      description: |
+        Opens a school year (US-09). Principal only. The client generated the
+        year key, the recovery key pair and the epoch key. The server keeps
+        the epoch key in the keystore (never in the database or in backups)
+        and adds the epoch layer to every wrapped key it stores. Allowed only
+        if no year is open, or if the open year ends (31 August) within 60
+        days. The registry key wraps are required when the school has no
+        registry key yet and forbidden otherwise, except
+        `wrapped_registry_key_for_recovery`, which is always required.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenSchoolYearRequest"
+      responses:
+        "201":
+          description: Year opened.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SchoolYear" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`year_already_open`, `year_exists` or `registry_key_exists`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/school-years/{school_year_id}/recovery/verify:
+    post:
+      tags: [school-years]
+      operationId: verifyRecoverySheet
+      description: |
+        The principal types the 8-character check code printed on the
+        recovery sheet (US-10). The server compares it with the hash it
+        received when the year was opened. Case-insensitive; Crockford
+        aliases (O→0, I/L→1) are accepted. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/SchoolYearId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [check_code]
+              properties:
+                check_code: { type: string }
+      responses:
+        "204":
+          description: Code matches; `recovery_verified` becomes true.
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          description: "`check_code_mismatch`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/school-years/{school_year_id}/classes:
+    get:
+      tags: [classes]
+      operationId: listClasses
+      parameters:
+        - $ref: "#/components/parameters/SchoolYearId"
+      responses:
+        "200":
+          description: Classes of the year, ordered by grade, section, track.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Class" }
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [classes]
+      operationId: createClass
+      parameters:
+        - $ref: "#/components/parameters/SchoolYearId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClassInput" }
+      responses:
+        "201":
+          description: Class created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Class" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`class_exists`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/students:
+    get:
+      tags: [students]
+      operationId: listStudents
+      description: |
+        Students enrolled in the given school year, optionally filtered by
+        class attributes (US-14). Without filters returns every student
+        enrolled in the year, plus students not enrolled in any class of the
+        year when `include_unassigned=true`. Never returns pseudonyms or
+        passwords. Name filtering happens in the client after decryption.
+      parameters:
+        - { in: query, name: school_year_id, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: grade, schema: { type: integer, minimum: 1, maximum: 5 } }
+        - { in: query, name: section, schema: { type: string } }
+        - { in: query, name: track, schema: { type: string } }
+        - { in: query, name: class_id, schema: { type: string, format: uuid } }
+        - { in: query, name: include_unassigned, schema: { type: boolean } }
+      responses:
+        "200":
+          description: Students.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Student" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [students]
+      operationId: createStudent
+      description: Adds one student (US-13). Principal or teacher.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StudentInput" }
+      responses:
+        "201":
+          description: Student created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Student" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`student_exists`: `lookup_hmac` already used by another student."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/students/{student_id}:
+    put:
+      tags: [students]
+      operationId: updateStudent
+      description: |
+        Replaces the encrypted profile, the lookup HMAC and the class
+        enrollments of the given school year (enrollments in other years are
+        untouched).
+      parameters:
+        - { in: path, name: student_id, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StudentInput" }
+      responses:
+        "200":
+          description: Student updated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Student" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/students/{student_id}/initiatives:
+    get:
+      tags: [students]
+      operationId: listStudentInitiatives
+      description: |
+        Initiatives of the year in which the student has a credential, by name
+        and id (US-14, US-27), one item each. Teachers only see those with an
+        active grant. Never returns credential ids, pseudonyms or passwords, so
+        it is not a consultation.
+      parameters:
+        - { in: path, name: student_id, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: school_year_id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Initiatives of the student.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentInitiativeList" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/students/import:
+    post:
+      tags: [students]
+      operationId: importStudents
+      description: |
+        Bulk import prepared by the client from the Excel file (US-12). The
+        file never reaches the server: the client parses it, encrypts each
+        profile and sends only ciphertexts, lookup HMACs and plaintext class
+        attributes. Rows whose `lookup_hmac` matches an existing student
+        update that student (profile and enrollment in the year); other rows
+        create students. Missing classes are created. All or nothing: any
+        invalid row rejects the whole request with `400` and `fields` keyed
+        `rows[<index>]`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ImportRequest" }
+      responses:
+        "200":
+          description: Import applied.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [created, updated, classes_created]
+                properties:
+                  created: { type: integer }
+                  updated: { type: integer }
+                  classes_created: { type: integer }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/audit/verify:
+    post:
+      tags: [audit]
+      operationId: verifyAudit
+      description: |
+        Checks the hash chain, the signatures and the continuity of `seq` of the audit
+        log, the match between consultations and audit rows, and the OpenTimestamps
+        proofs (US-30, docs/specs/fetta-7.md §5). An unreachable block explorer is
+        not an alteration. Principal only.
+      responses:
+        "200":
+          description: "Verification report."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuditVerification" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/initiatives:
+    get:
+      tags: [initiatives]
+      operationId: listInitiatives
+      description: |
+        Initiatives of a school year, ordered by creation time, each with its
+        credential counts. Teachers get only the
+        initiatives they have an active grant for.
+      parameters:
+        - { in: query, name: school_year_id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Initiatives.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Initiative" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [initiatives]
+      operationId: createInitiative
+      description: |
+        Creates an AI initiative (US-16). Principal only. The browser
+        generated the initiative key and sends it only wrapped for the
+        principal and for the year's `recovery_public_key`; the server adds
+        the year's epoch layer to both, creates the principal's grant
+        (`ends_on` = `expires_on`) and sets `activated_on` to today
+        (Europe/Rome). `expires_on` must be today or later and not before the
+        start of the year; after the end of the year (31 August)
+        `expiry_override_reason` is required (otherwise `400` with
+        `fields.expires_on`), and when the date does not exceed the end of the
+        year the reason is ignored and stored as null. Lengths count Unicode
+        characters after trimming. Audit `initiative.created` and, with an
+        override, `initiative.expiry_overridden`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateInitiativeRequest" }
+      responses:
+        "201":
+          description: Initiative created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Initiative" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          description: "`not_found`: unknown `school_year_id`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`year_not_open`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/initiatives/notices:
+    get:
+      tags: [initiatives]
+      operationId: getInitiativeNotices
+      description: |
+        Notices for the principal's dashboard (US-19): initiatives expired and
+        not yet acknowledged, and active initiatives expiring within 30 days
+        (0 ≤ `expires_on` − today ≤ 30). Principal only.
+      responses:
+        "200":
+          description: Notices.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InitiativeNotices" }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/initiatives/notices/ack:
+    post:
+      tags: [initiatives]
+      operationId: acknowledgeInitiativeNotices
+      description: Marks every expired initiative of the school as acknowledged (`expiry_acknowledged` = true). Idempotent. Principal only.
+      responses:
+        "204":
+          description: Acknowledged.
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/initiatives/{initiative_id}:
+    get:
+      tags: [initiatives]
+      operationId: getInitiative
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+      responses:
+        "200":
+          description: The initiative with its credential counts.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Initiative" }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    put:
+      tags: [initiatives]
+      operationId: updateInitiative
+      description: |
+        Changes the text fields and the expiry of an `active` or `suspended`
+        initiative (otherwise `409 initiative_not_active`). The pseudonym
+        format and prefix, the password setting and the key never change:
+        those fields are ignored. Same expiry rules as the creation. Audit
+        `initiative.updated` and, when the new date exceeds the end of the
+        year, `initiative.expiry_overridden`. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateInitiativeRequest" }
+      responses:
+        "200":
+          description: Initiative updated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Initiative" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`initiative_not_active`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/initiatives/{initiative_id}/suspend:
+    post:
+      tags: [initiatives]
+      operationId: suspendInitiative
+      description: |
+        `active` → `suspended`, together with every `active` credential of the
+        initiative (US-18). Audit `initiative.suspended`. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+      responses:
+        "200":
+          description: Initiative suspended.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Initiative" }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`invalid_transition`: the initiative is not `active`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/initiatives/{initiative_id}/resume:
+    post:
+      tags: [initiatives]
+      operationId: resumeInitiative
+      description: |
+        `suspended` → `active` if `expires_on` is today or later, together
+        with every `suspended` credential (US-18). Audit `initiative.resumed`.
+        Principal only.
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+      responses:
+        "200":
+          description: Initiative resumed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Initiative" }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`invalid_transition`: the initiative is not `suspended` or is past its expiry."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/initiatives/{initiative_id}/credentials:
+    get:
+      tags: [credentials]
+      operationId: listCredentials
+      description: |
+        Credentials of the initiative, ordered by creation time. Never
+        returns pseudonyms, their index or passwords, so it is not a
+        consultation. Principals, and teachers with an active grant (otherwise `404`).
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+      responses:
+        "200":
+          description: Credentials.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/CredentialItem" }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [credentials]
+      operationId: generateCredentials
+      description: |
+        Stores the credentials generated by the browser (US-20), all or
+        nothing. The initiative must be `active`. Every `student_id` must
+        exist in the school and appear once; `ai_id_index` must be unique in
+        the request (`400`) and in the database (`409 ai_id_collision`: the
+        client generates new pseudonyms and retries); the envelopes must be
+        sealed with the initiative key (their `key_id` equals the
+        initiative's); `initial_password_enc` is required if and only if the
+        initiative requires an initial password. Field errors are keyed
+        `credentials[<index>].<field>`. Audit `credentials.generated` with the
+        count. No step-up. Principals, and teachers with an active grant (otherwise `404`).
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [credentials]
+              properties:
+                credentials:
+                  type: array
+                  minItems: 1
+                  maxItems: 2000
+                  items:
+                    allOf:
+                      - $ref: "#/components/schemas/CredentialSecret"
+                      - type: object
+                        required: [student_id]
+                        properties:
+                          student_id: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Credentials created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [created]
+                properties:
+                  created: { type: integer }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: |
+            `initiative_not_active`; `credential_exists` (the student already
+            has an `active` or `suspended` credential, `fields` names
+            `credentials[<index>].student_id`); `ai_id_collision`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/initiatives/{initiative_id}/export:
+    post:
+      tags: [credentials]
+      operationId: exportCredentials
+      description: |
+        🔐 Step-up. Returns the envelopes of **every** `active` credential of
+        an `active` initiative, to build the CSV for the AI platform in the
+        browser (US-21), or those selected by `scope` (US-42): `new`, the
+        `active` ones not exported since they were created or got a new
+        password; `withdraw`, the `revoked` or `expired` ones that were
+        exported and are in no withdrawal file yet; `withdraw_all`, also those
+        already in one. The withdrawal scopes work on an `active` or `expired`
+        initiative, require the reason `platform_withdrawal`, not accepted
+        with the others, and never return passwords. The rows count as
+        exported (or withdrawn) from then on. Rows never carry the student. Before answering the
+        server records, in one transaction, a consultation (`operation`
+        `export`, the reason, the note sealed with the year's audit key, one
+        HMAC per credential) and the audit row `consultation.recorded`. With
+        no matching credential: `200` with empty `rows`, `consultation_id`
+        null and no consultation. Principals, and teachers with an active grant (otherwise `404`).
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, enum: [platform_provisioning, security, audit, platform_withdrawal] }
+                scope: { type: string, enum: [all, new, withdraw, withdraw_all], default: all }
+                note: { type: string, maxLength: 500, description: "Optional, at most 500 characters after trimming." }
+      responses:
+        "200":
+          description: Export rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [consultation_id, rows]
+                properties:
+                  consultation_id: { type: [string, "null"], format: uuid }
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      required: [credential_id, ai_id_enc, initial_password_enc]
+                      properties:
+                        credential_id: { type: string, format: uuid }
+                        ai_id_enc: { $ref: "#/components/schemas/Envelope" }
+                        initial_password_enc:
+                          description: Null when the initiative does not use initial passwords and with the withdrawal scopes.
+                          oneOf:
+                            - $ref: "#/components/schemas/Envelope"
+                            - type: "null"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`initiative_not_active`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/initiatives/{initiative_id}/print:
+    post:
+      tags: [credentials]
+      operationId: printCredentials
+      description: |
+        🔐 Step-up. Returns the envelopes of the requested credentials, in the
+        requested order, with their student, for the delivery sheets (US-22).
+        The initiative must be `active` and every credential must belong to
+        it and be `active` (otherwise `400` with
+        `fields.credential_ids[<index>]`). If at least one credential was
+        already printed this is a reprint and `note` is required (1–500
+        characters after trimming, otherwise `400` with `fields.note`).
+        Sets `printed_at` where it is null and records a consultation
+        (`operation` `print`, reason `credential_delivery`) with the audit
+        row `consultation.recorded` before answering. Principals, and teachers with an active grant (otherwise `404`).
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [credential_ids]
+              properties:
+                credential_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 2000
+                  items: { type: string, format: uuid }
+                note: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Rows for the delivery sheets.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [consultation_id, rows]
+                properties:
+                  consultation_id: { type: string, format: uuid }
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      required: [credential_id, student_id, ai_id_enc, initial_password_enc]
+                      properties:
+                        credential_id: { type: string, format: uuid }
+                        student_id: { type: string, format: uuid }
+                        ai_id_enc: { $ref: "#/components/schemas/Envelope" }
+                        initial_password_enc:
+                          oneOf:
+                            - $ref: "#/components/schemas/Envelope"
+                            - type: "null"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`initiative_not_active`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/credentials/{credential_id}/password:
+    post:
+      tags: [credentials]
+      operationId: resetCredentialPassword
+      description: |
+        🔐 Step-up. Replaces the initial password envelope of an `active`
+        credential of an `active` initiative that uses initial passwords
+        (US-23); a password for an initiative without passwords is `400`.
+        Records a consultation (`operation` `password`, reason
+        `credential_delivery`) and the audit rows `consultation.recorded` and
+        `credential.password_reset`. Principals, and teachers with an active grant (otherwise `404`).
+      parameters:
+        - $ref: "#/components/parameters/CredentialId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [initial_password_enc]
+              properties:
+                initial_password_enc: { $ref: "#/components/schemas/Envelope" }
+      responses:
+        "204":
+          description: Password replaced.
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`initiative_not_active`, or `invalid_transition` when the credential is not `active`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/credentials/{credential_id}/revoke:
+    post:
+      tags: [credentials]
+      operationId: revokeCredential
+      description: |
+        🔐 Step-up. `active` or `suspended` → `revoked`, with the reason and
+        the time (US-24). Allowed whatever the initiative status. Audit
+        `credential.revoked` with the reason in the encrypted `after_data`.
+        Principals, and teachers with an active grant (otherwise `404`).
+      parameters:
+        - $ref: "#/components/parameters/CredentialId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 500, description: "1 to 500 characters after trimming." }
+      responses:
+        "204":
+          description: Credential revoked.
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`invalid_transition`: the credential is already `revoked` or `expired`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/credentials/{credential_id}/replace:
+    post:
+      tags: [credentials]
+      operationId: replaceCredential
+      description: |
+        🔐 Step-up. In one transaction revokes an `active` credential with
+        reason `replaced` and creates a new one for the same student, with
+        the same checks as the generation (US-25). No column links the two.
+        Audit `credential.revoked` and `credentials.generated`. Principals, and teachers with an active grant (otherwise `404`).
+      parameters:
+        - $ref: "#/components/parameters/CredentialId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CredentialSecret" }
+      responses:
+        "201":
+          description: New credential created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { type: string, format: uuid, description: The new credential. }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`initiative_not_active`; `invalid_transition` when the credential is not `active`; `ai_id_collision`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/users:
+    get:
+      tags: [users]
+      operationId: listUsers
+      description: |
+        Staff accounts of the school, by creation time then id (US-04). A locked
+        user whose `locked_until` has passed is reported as `active`. Never returns
+        secrets or private keys. Principal only.
+      responses:
+        "200":
+          description: Users.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserList" }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [users]
+      operationId: inviteUser
+      description: |
+        Invites a teacher or another principal (US-04). The activation code
+        (single use, 72 hours) appears only in this response. Audit `user.invited`.
+        Principal only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InviteUserRequest" }
+      responses:
+        "201":
+          description: User invited.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Invitation" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/users/{user_id}/invitation:
+    post:
+      tags: [users]
+      operationId: renewInvitation
+      description: |
+        New activation code for an `invited` user; earlier codes and started
+        activations stop working. Audit `user.invitation_renewed`. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: New code.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Invitation" }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`user_not_invited`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/users/{user_id}/reactivation:
+    post:
+      tags: [users]
+      operationId: reactivateUser
+      description: |
+        🔐 Step-up. New activation code for an `active` or `locked` teacher who
+        forgot the password (US-38). The user becomes `invited` and keeps the
+        username and the grants; credentials, key pair, sessions and wrapped keys
+        are deleted. Audit `user.reactivation_started`. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: New code.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Invitation" }
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`not_a_teacher`, `user_not_active` or `last_key_holder`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/users/{user_id}/keys:
+    put:
+      tags: [users]
+      operationId: deliverAccessKeys
+      description: |
+        Delivers the registry key and the key of an open school year, wrapped by
+        the principal's browser for the user (US-06). Idempotent. The server adds
+        the epoch layer to the year key only. `public_key` must be the user's
+        registered key. `initiatives` gives back the keys of the grants left
+        without one by a reactivation (US-38). Audit `user.keys_delivered`.
+        Principal only.
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AccessKeysRequest" }
+      responses:
+        "204":
+          description: Keys stored.
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`user_not_active`, `public_key_mismatch`, `year_not_open` or `stale_snapshot`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/users/{user_id}/grants:
+    get:
+      tags: [grants]
+      operationId: listUserGrants
+      description: |
+        Grants of a user on the initiatives of the year, by initiative name and
+        id (US-07). Principal only.
+      parameters:
+        - { in: path, name: user_id, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: school_year_id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Grants of the user.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserGrantList" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/users/{user_id}/revoke:
+    post:
+      tags: [users]
+      operationId: revokeUser
+      description: |
+        🔐 Step-up. Revokes the account (US-08): deletes the user's wrapped keys,
+        initiative grants, sessions and activation codes. Final. Later logins get
+        `401 invalid_credentials`. Audit `user.revoked`. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReasonRequest" }
+      responses:
+        "204":
+          description: Account revoked.
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`cannot_revoke_self`, `already_revoked` or `last_key_holder`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/users/lock-notices:
+    get:
+      tags: [users]
+      operationId: listLockNotices
+      description: |
+        Account locks not yet acknowledged, most recent first (US-28). Principal
+        only.
+      responses:
+        "200":
+          description: Locks.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LockNotices" }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/users/lock-notices/ack:
+    post:
+      tags: [users]
+      operationId: acknowledgeLockNotices
+      description: |
+        Marks every account lock of the school as acknowledged. Idempotent.
+        Principal only.
+      responses:
+        "204":
+          description: Acknowledged.
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/initiatives/{initiative_id}/grants:
+    get:
+      tags: [grants]
+      operationId: listGrants
+      description: |
+        Who may use the initiative (US-07), by last name, first name, user id.
+        Principal only.
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+      responses:
+        "200":
+          description: Grants.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GrantList" }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/initiatives/{initiative_id}/grants/review:
+    post:
+      tags: [grants]
+      operationId: reviewGrants
+      description: |
+        Records today's review of the teachers' grants (`last_reviewed_on`).
+        Audit `grant.reviewed`. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+      responses:
+        "204":
+          description: Review recorded.
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/initiatives/{initiative_id}/grants/{user_id}:
+    put:
+      tags: [grants]
+      operationId: putGrant
+      description: |
+        Creates or replaces the grant of a user (US-07), with the initiative key
+        wrapped for the user. `starts_on` ≤ `ends_on` ≤ the initiative's
+        `expires_on`, `ends_on` today or later, `starts_on` today or later (or the
+        stored one when updating). The principal's own grant cannot be replaced
+        (`400`, `fields.user_id`). Audit `grant.created` or `grant.updated`.
+        Principal only.
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+        - $ref: "#/components/parameters/UserId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GrantRequest" }
+      responses:
+        "200":
+          description: The grant.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Grant" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`initiative_not_active`, `user_not_active` or `public_key_mismatch`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/initiatives/{initiative_id}/grants/{user_id}/revoke:
+    post:
+      tags: [grants]
+      operationId: revokeGrant
+      description: |
+        🔐 Step-up. Deletes the grant and its wrapped key (US-08). The principal's
+        own grant cannot be revoked (`400`, `fields.user_id`). Audit
+        `grant.revoked`. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+        - $ref: "#/components/parameters/UserId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReasonRequest" }
+      responses:
+        "204":
+          description: Grant revoked.
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`last_key_holder`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/consultations:
+    get:
+      tags: [consultations]
+      operationId: listConsultations
+      description: |
+        Register of the consultations of a school year, newest first (US-29,
+        docs/specs/fetta-7.md §3.2). The dates are Europe/Rome, both included.
+        Reading the register is not recorded. Principal only.
+      parameters:
+        - { in: query, name: school_year_id, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: user_id, required: false, schema: { type: string, format: uuid } }
+        - { in: query, name: initiative_id, required: false, schema: { type: string, format: uuid } }
+        - { in: query, name: operation, required: false, schema: { type: string, enum: [export, print, password, read, reidentify] } }
+        - { in: query, name: outcome, required: false, schema: { type: string, enum: [allowed, denied, not_found] } }
+        - { in: query, name: reason, required: false, schema: { type: string, enum: [platform_provisioning, credential_delivery, teaching_support, security, audit, platform_withdrawal] } }
+        - { in: query, name: from, required: false, schema: { type: string, format: date } }
+        - { in: query, name: to, required: false, schema: { type: string, format: date } }
+        - { in: query, name: page, required: false, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: per_page, required: false, schema: { type: integer, minimum: 10, maximum: 200, default: 50 } }
+      responses:
+        "200":
+          description: "OK."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConsultationPage" }
+        "400":
+          description: "`invalid_request` with `fields`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "Unknown school year."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    post:
+      tags: [consultations]
+      operationId: lookupCredential
+      description: |
+        🔐 Step-up. Finds the student of a pseudonym (`kind` `pseudonym`, US-26) or
+        the pseudonym of a student (`kind` `student`, US-27), one credential at a
+        time. Principals and teachers with an active grant. The consultation is
+        committed before the answer. Unknown pseudonym and missing grant give the
+        same `404`. Denied attempts are recorded; the fifth within 10 minutes locks
+        the account for 30 minutes, closes its sessions and answers `423`
+        (US-28, docs/specs/fetta-3.md §4.6–§4.7).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LookupRequest" }
+      responses:
+        "200":
+          description: The credential and its student.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LookupResult" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`initiative_not_active` (`kind` `student` only)."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "423":
+          description: "`account_locked`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/backups:
+    get:
+      tags: [backups]
+      operationId: getBackupStatus
+      description: |
+        Backup folder, last backup, last error and reminder (US-32). Principal only.
+      responses:
+        "200":
+          description: Status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupStatus" }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [backups]
+      operationId: createBackup
+      description: |
+        Writes, reads back and verifies a backup in the folder, then deletes the
+        backups that are neither among the 10 most recent nor newer than 30 days.
+        Audit `backup.created`. Principal only.
+      responses:
+        "201":
+          description: Backup written and verified.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupCreated" }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`backup_folder_missing`, `backup_folder_unavailable` or `no_open_year`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: "`backup_failed`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/backups/folder:
+    put:
+      tags: [backups]
+      operationId: setBackupFolder
+      description: |
+        Chooses the backup folder: absolute path of an existing, writable folder.
+        Audit `backup.folder_changed`. Principal only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BackupFolderRequest" }
+      responses:
+        "200":
+          description: Status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupStatus" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`backup_folder_managed`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/backups/cleanup:
+    post:
+      tags: [backups]
+      operationId: cleanUpBackups
+      description: |
+        🔐 Step-up. Deletes the backups older than the last one, after verifying it.
+        Audit `backup.cleaned`. Principal only.
+      responses:
+        "200":
+          description: Backups deleted.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupCleanup" }
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`backup_folder_missing`, `backup_folder_unavailable` or `backup_missing`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/restore:
+    post:
+      tags: [restore]
+      operationId: uploadBackup
+      security: []
+      description: |
+        Uploads a backup file (at most 1 GiB) and checks it (US-33). Only while no
+        school exists. The file is kept for 30 minutes.
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "201":
+          description: Backup readable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RestoreCandidate" }
+        "409":
+          description: "`already_configured`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413":
+          $ref: "#/components/responses/Error"
+        "422":
+          description: "`backup_invalid` or `backup_too_new`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/restore/{restore_id}:
+    post:
+      tags: [restore]
+      operationId: restoreBackup
+      security: []
+      description: |
+        Replaces the empty database with the backup, using the epoch key of every
+        open year in it. The application serves the restored data right after.
+        Audit `backup.restored`.
+      parameters:
+        - $ref: "#/components/parameters/RestoreId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RestoreRequest" }
+      responses:
+        "204":
+          description: Done.
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`already_configured`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: "`epoch_key_mismatch` (fields) or `backup_invalid`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/recovery:
+    post:
+      tags: [recovery]
+      operationId: startRecovery
+      security: []
+      description: |
+        Starts a recovery with the public keys computed from the recovery sheets
+        (US-34). Valid for 30 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecoveryStartRequest" }
+      responses:
+        "201":
+          description: Challenges to decrypt.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecoveryStart" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          description: "`unknown_recovery_key`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/recovery/{recovery_id}/prove:
+    post:
+      tags: [recovery]
+      operationId: proveRecovery
+      security: []
+      description: |
+        Proves the possession of the recovery private keys. A wrong answer cancels
+        the recovery. Audit `recovery.failed` on failure.
+      parameters:
+        - $ref: "#/components/parameters/RecoveryId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecoveryProof" }
+      responses:
+        "200":
+          description: Keys wrapped for the recovery sheets.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecoveryMaterial" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          description: "`recovery_failed`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/recovery/{recovery_id}/totp:
+    post:
+      tags: [recovery]
+      operationId: createRecoveryTotp
+      security: []
+      description: |
+        New TOTP secret, as in the activation. Calling it again replaces it.
+      parameters:
+        - $ref: "#/components/parameters/RecoveryId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecoveryTotpRequest" }
+      responses:
+        "200":
+          description: TOTP secret.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TotpSecret" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          description: "`recovery_failed`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/recovery/{recovery_id}/complete:
+    post:
+      tags: [recovery]
+      operationId: completeRecovery
+      security: []
+      description: |
+        `reset` gives the account new credentials and keys; `takeover` creates a new
+        principal and revokes `user_id` at once. Audit `recovery.completed`.
+      parameters:
+        - $ref: "#/components/parameters/RecoveryId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecoveryCompleteRequest" }
+      responses:
+        "204":
+          description: Done.
+        "400":
+          description: "`invalid_request` (fields) or `invalid_totp`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`recovery_failed`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`username_taken` or `stale_snapshot`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/school-years/{school_year_id}/recovery/prepare:
+    post:
+      tags: [school-years]
+      operationId: prepareRecoverySheet
+      description: |
+        🔐 Step-up. Returns the epoch key, to print it on a new recovery sheet.
+        Audit `school_year.recovery_prepared`. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/SchoolYearId"
+      responses:
+        "200":
+          description: Material for the sheet.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecoverySheetMaterial" }
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`year_not_open`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/school-years/{school_year_id}/recovery:
+    put:
+      tags: [school-years]
+      operationId: replaceRecoverySheet
+      description: |
+        🔐 Step-up. Replaces the recovery key pair of the year and every key wrapped
+        for it; the sheet has to be verified again.
+        Audit `school_year.recovery_replaced`. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/SchoolYearId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecoverySheetRequest" }
+      responses:
+        "204":
+          description: Done.
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`year_not_open` or `stale_snapshot`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/keys:
+    get:
+      tags: [keys]
+      operationId: listKeys
+      description: |
+        Keys that can be rotated, with the revoked users who had them (US-08,
+        US-11). Principal only.
+      responses:
+        "200":
+          description: Keys.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KeyList" }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/keys/registry/snapshot:
+    post:
+      tags: [keys]
+      operationId: snapshotRegistryKey
+      description: |
+        🔐 Step-up. Everything the browser needs to rotate the registry key. Audit
+        `registry_key.snapshot`, committed before the answer. Principal only.
+      responses:
+        "200":
+          description: Snapshot.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RegistrySnapshot" }
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`key_not_held`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/keys/registry/rotate:
+    post:
+      tags: [keys]
+      operationId: rotateRegistryKey
+      description: |
+        🔐 Step-up. Atomic, between two backups (US-11). At most 64 MiB. Audit
+        `registry_key.rotated`. Principal only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegistryRotation" }
+      responses:
+        "200":
+          description: Key rotated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RotationResult" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`stale_snapshot`, `key_not_held`, `backup_folder_missing`, `backup_folder_unavailable` or `no_open_year`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: "`backup_failed`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/keys/initiatives/{initiative_id}/snapshot:
+    post:
+      tags: [keys]
+      operationId: snapshotInitiativeKey
+      description: |
+        🔐 Step-up. Everything the browser needs to rotate the key of an initiative.
+        Audit `initiative_key.snapshot`, committed before the answer. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+      responses:
+        "200":
+          description: Snapshot.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InitiativeSnapshot" }
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`key_not_held` or `initiative_not_active`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/keys/initiatives/{initiative_id}/rotate:
+    post:
+      tags: [keys]
+      operationId: rotateInitiativeKey
+      description: |
+        🔐 Step-up. Atomic, between two backups (US-11). At most 64 MiB. Audit
+        `initiative_key.rotated`. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InitiativeRotation" }
+      responses:
+        "200":
+          description: Key rotated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RotationResult" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: "`stale_snapshot`, `key_not_held`, `initiative_not_active`, `backup_folder_missing`, `backup_folder_unavailable` or `no_open_year`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: "`backup_failed`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/school-years/{school_year_id}/closing:
+    get:
+      tags: [years]
+      operationId: getYearClosing
+      description: |
+        What closing the year would destroy (US-35).
+        Principal only.
+      parameters:
+        - $ref: "#/components/parameters/SchoolYearId"
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/YearClosing" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`year_not_open`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/school-years/{school_year_id}/closing/snapshot:
+    post:
+      tags: [years]
+      operationId: snapshotYearClosing
+      description: |
+        🔐 Step-up. Ciphertexts of the initiatives to renew in another open year.
+        Audit `initiative_key.snapshot`, committed before the answer. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/SchoolYearId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClosingSnapshotRequest" }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClosingSnapshot" }
+        "400":
+          description: "`invalid_request`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`year_not_open` or `key_not_held`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/school-years/{school_year_id}/close:
+    post:
+      tags: [years]
+      operationId: closeSchoolYear
+      description: |
+        🔐 Step-up. Closes the year: renews the chosen initiatives, deletes the
+        credentials and destroys every key of the year, in one transaction; then the
+        epoch key. Cannot be undone. At most 64 MiB. Audit `school_year.closed` and
+        `initiative.renewed`. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/SchoolYearId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CloseYearRequest" }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/YearClosed" }
+        "400":
+          description: "`invalid_request`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`year_not_open`, `stale_snapshot`, `key_not_held` or `ai_id_collision`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/school-years/{school_year_id}/sheet-destroyed:
+    post:
+      tags: [years]
+      operationId: confirmSheetDestroyed
+      description: |
+        The principal declares that the recovery sheet of a closed year was
+        destroyed. Idempotent. Audit `school_year.sheet_destroyed`. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/SchoolYearId"
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SchoolYear" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`year_open`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/deletion-reports:
+    get:
+      tags: [reports]
+      operationId: listDeletionReports
+      description: |
+        Deletion reports, newest first (US-36, US-15). Principal only.
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletionReportList" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/deletion-reports/{report_id}/pdf:
+    get:
+      tags: [reports]
+      operationId: getDeletionReportPdf
+      description: |
+        PDF of a deletion report, rendered on request. No student names or
+        pseudonyms. Principal only.
+      parameters:
+        - { name: report_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: "The PDF, as an attachment (`Cache-Control: no-store`)."
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/students/cleanup:
+    get:
+      tags: [students]
+      operationId: getStudentCleanup
+      description: |
+        Students with no credential, whatever its status, in an `active` or
+        `suspended` initiative of an open year (US-15). Principal only.
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentCleanup" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    post:
+      tags: [students]
+      operationId: cleanUpStudents
+      description: |
+        🔐 Step-up. Deletes those students and rotates the registry key, atomically
+        and between two backups. The snapshot is the one of
+        `/keys/registry/snapshot`. At most 64 MiB. Audit `students.cleaned` and
+        `registry_key.rotated`. Principal only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StudentCleanupRequest" }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentCleanupResult" }
+        "400":
+          description: "`invalid_request`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`stale_snapshot`, `nothing_to_clean`, `key_not_held`, `backup_folder_missing`, `backup_folder_unavailable` or `no_open_year`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: "`backup_failed`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/school:
+    get:
+      tags: [school]
+      operationId: getSchool
+      description: |
+        School data used in the documents. Principal only.
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SchoolProfile" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    put:
+      tags: [school]
+      operationId: updateSchool
+      description: |
+        Updates the optional texts shared by every authorization report. Audit
+        `school.updated`. Principal only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SchoolProfileUpdate" }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SchoolProfile" }
+        "400":
+          description: "`invalid_request`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/initiatives/{initiative_id}/authorization:
+    get:
+      tags: [initiatives]
+      operationId: getAuthorizationData
+      description: |
+        Optional data of the authorization report (US-17). Principal only.
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthorizationData" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    put:
+      tags: [initiatives]
+      operationId: updateAuthorizationData
+      description: |
+        Whatever the status of the initiative. Audit
+        `initiative.authorization_updated`. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AuthorizationData" }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthorizationData" }
+        "400":
+          description: "`invalid_request`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/initiatives/{initiative_id}/authorization-report:
+    get:
+      tags: [initiatives]
+      operationId: getAuthorizationReport
+      description: |
+        Authorization report (annex §15.1) as a PDF; empty fields become blank
+        lines to fill in by hand. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+      responses:
+        "200":
+          description: "The PDF, as an attachment (`Cache-Control: no-store`)."
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/initiatives/{initiative_id}/dossier:
+    post:
+      tags: [compliance]
+      operationId: createInitiativeDossier
+      description: |
+        Dossier of an initiative as a PDF (US-39, docs/specs/fetta-8.md §2.4): the
+        documents to keep (annex §6), the checklist of the principal (§15.3), the
+        authorised teachers and the blank checklist for the AI supplier (§15.5). It
+        names staff, never students or pseudonyms. The audit row
+        `initiative.dossier_created` is committed before the answer. Any status of
+        the initiative. Principal only.
+      parameters:
+        - $ref: "#/components/parameters/InitiativeId"
+      responses:
+        "200":
+          description: "The PDF, as an attachment (`Cache-Control: no-store`)."
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/technical-sheet:
+    post:
+      tags: [compliance]
+      operationId: createTechnicalSheet
+      description: |
+        Technical sheet of the school as a PDF (US-40, docs/specs/fetta-8.md §2.5):
+        the checklist of the school's technology partner (annex §15.4), a draft of
+        its declaration (§13) and the declared limits. The audit row
+        `technical_sheet.created` is committed before the answer. Principal only.
+      responses:
+        "200":
+          description: "The PDF, as an attachment (`Cache-Control: no-store`)."
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/consultations/export:
+    post:
+      tags: [consultations]
+      operationId: exportConsultations
+      description: |
+        🔐 Step-up. Register of the consultations as a PDF (annex §15.2), with the
+        filters of `GET /consultations` (US-29, docs/specs/fetta-7.md §3.4). The
+        audit row `consultations.exported` is committed before the answer.
+        Principal only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConsultationsExport" }
+      responses:
+        "200":
+          description: "The PDF, as an attachment."
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "400":
+          description: "`invalid_request` with `fields`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "Unknown school year."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`year_not_open` (notes of a closed year) or `too_many_rows` (over 5000)."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/audit:
+    get:
+      tags: [audit]
+      operationId: listAudit
+      description: |
+        Audit log, newest first (US-29). Values stay sealed: the browser opens them
+        with the audit key of the year. Principal only.
+      parameters:
+        - { in: query, name: school_year_id, required: false, schema: { type: string, format: uuid } }
+        - { in: query, name: user_id, required: false, schema: { type: string, format: uuid } }
+        - { in: query, name: entity, required: false, schema: { type: string, minLength: 1, maxLength: 40 } }
+        - { in: query, name: from, required: false, schema: { type: string, format: date } }
+        - { in: query, name: to, required: false, schema: { type: string, format: date } }
+        - { in: query, name: page, required: false, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: per_page, required: false, schema: { type: integer, minimum: 10, maximum: 200, default: 50 } }
+      responses:
+        "200":
+          description: "OK."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuditPage" }
+        "400":
+          description: "`invalid_request` with `fields`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/school-years/{school_year_id}/audit-key:
+    get:
+      tags: [audit]
+      operationId: getAuditKey
+      description: |
+        🔐 Step-up. Audit key of an open year, to read in the browser the audit
+        values and the notes of the consultations. It opens neither the data keys nor
+        the backups. Principal only.
+      parameters:
+        - { in: path, name: school_year_id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: "OK."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [key]
+                properties:
+                  key: { type: string, description: 32 bytes in base64url }
+        "401":
+          description: "`unauthenticated` or `step_up_required`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "Unknown school year."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`year_not_open`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/audit/anchoring:
+    get:
+      tags: [audit]
+      operationId: getAnchoring
+      description: |
+        State of the daily anchoring with OpenTimestamps (US-31). Principal only.
+      responses:
+        "200":
+          description: "OK."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Anchoring" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    put:
+      tags: [audit]
+      operationId: setAnchoring
+      description: |
+        Turns the anchoring on or off. A change is audited as `anchoring.enabled` or
+        `anchoring.disabled`; turning it on starts the job at once. Principal only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: "OK."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Anchoring" }
+        "400":
+          description: "`invalid_request`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`anchoring_unavailable`: no calendar is configured."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/audit/anchors:
+    get:
+      tags: [audit]
+      operationId: listAnchors
+      description: |
+        Daily anchors of the audit log, newest first (US-31). Principal only.
+      parameters:
+        - { in: query, name: page, required: false, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: per_page, required: false, schema: { type: integer, minimum: 10, maximum: 200, default: 50 } }
+      responses:
+        "200":
+          description: "OK."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnchorPage" }
+        "400":
+          description: "`invalid_request` with `fields`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/audit/anchors/{anchor_id}/proof:
+    get:
+      tags: [audit]
+      operationId: downloadAnchorProof
+      description: |
+        Zip with the anchored statement `registro-<seq>.txt` and its OpenTimestamps
+        proof `registro-<seq>.txt.ots`, which any OpenTimestamps client can verify.
+        Principal only.
+      parameters:
+        - { in: path, name: anchor_id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: "The archive, as an attachment."
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "Unknown anchor."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`anchor_not_submitted`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/audit/integrity-reports:
+    get:
+      tags: [audit]
+      operationId: listIntegrityReports
+      description: |
+        Signed integrity reports, newest first (US-30). Principal only.
+      responses:
+        "200":
+          description: "OK."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/IntegrityReport" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    post:
+      tags: [audit]
+      operationId: createIntegrityReport
+      description: |
+        Repeats the verification and stores its result, signed with the
+        application's key; audited as `integrity_report.created`. Also when the
+        verification finds an alteration. Principal only.
+      responses:
+        "201":
+          description: "Created."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntegrityReport" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/audit/integrity-reports/{report_id}/pdf:
+    get:
+      tags: [audit]
+      operationId: downloadIntegrityReport
+      description: |
+        PDF of an integrity report, after checking its signature. Principal only.
+      parameters:
+        - { in: path, name: report_id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: "The PDF, as an attachment."
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "Unknown report."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`report_altered`: the signature does not match."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+components:
+  securitySchemes:
+    session:
+      type: http
+      scheme: bearer
+      description: Opaque session token from `POST /auth/callback`.
+  parameters:
+    ActivationId:
+      in: path
+      name: activation_id
+      required: true
+      schema: { type: string }
+    AuthRequestId:
+      in: path
+      name: auth_request_id
+      required: true
+      schema: { type: string }
+    SchoolYearId:
+      in: path
+      name: school_year_id
+      required: true
+      schema: { type: string, format: uuid }
+    InitiativeId:
+      in: path
+      name: initiative_id
+      required: true
+      schema: { type: string, format: uuid }
+    CredentialId:
+      in: path
+      name: credential_id
+      required: true
+      schema: { type: string, format: uuid }
+    UserId:
+      in: path
+      name: user_id
+      required: true
+      schema: { type: string, format: uuid }
+    RestoreId:
+      in: path
+      name: restore_id
+      required: true
+      schema: { type: string }
+    RecoveryId:
+      in: path
+      name: recovery_id
+      required: true
+      schema: { type: string }
+  responses:
+    Error:
+      description: Error. See `docs/specs/fetta-1.md` for the codes.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    PersonRef:
+      type: object
+      required: [id, first_name, last_name]
+      properties:
+        id: { type: string, format: uuid }
+        first_name: { type: string }
+        last_name: { type: string }
+    Consultation:
+      type: object
+      required: [id, occurred_at, user, initiative, operation, reason, outcome, denial_cause, credential_count, device, has_note, note_enc]
+      properties:
+        id: { type: string, format: uuid }
+        occurred_at: { type: string, format: date-time }
+        user:
+          type: object
+          required: [id, first_name, last_name, role]
+          properties:
+            id: { type: string, format: uuid }
+            first_name: { type: string }
+            last_name: { type: string }
+            role: { type: string, enum: [principal, teacher] }
+        initiative:
+          type: [object, "null"]
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        operation: { type: string, enum: [export, print, password, read, reidentify] }
+        reason: { type: [string, "null"] }
+        outcome: { type: string, enum: [allowed, denied, not_found] }
+        denial_cause: { type: [string, "null"] }
+        credential_count: { type: integer }
+        device: { type: [string, "null"], description: Null for the rows written before slice 7 }
+        has_note: { type: boolean }
+        note_enc: { type: [string, "null"], description: "Envelope sealed with the audit key, base64url; null without a note or when the year is not open" }
+    ConsultationPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Consultation" }
+        total: { type: integer }
+    ConsultationsExport:
+      type: object
+      required: [school_year_id, include_notes]
+      properties:
+        school_year_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        initiative_id: { type: string, format: uuid }
+        operation: { type: string, enum: [export, print, password, read, reidentify] }
+        outcome: { type: string, enum: [allowed, denied, not_found] }
+        reason: { type: string, enum: [platform_provisioning, credential_delivery, teaching_support, security, audit, platform_withdrawal] }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        include_notes: { type: boolean }
+    AuditEntry:
+      type: object
+      required: [seq, occurred_at, actor, actor_role, entity, action, school_year_id, content, before_data, after_data]
+      properties:
+        seq: { type: integer }
+        occurred_at: { type: string, format: date-time }
+        actor:
+          oneOf:
+            - { $ref: "#/components/schemas/PersonRef" }
+            - { type: "null" }
+        actor_role: { type: [string, "null"] }
+        entity: { type: string }
+        action: { type: string }
+        school_year_id: { type: [string, "null"] }
+        content: { type: string, enum: [none, clear, sealed, destroyed] }
+        before_data: { type: [string, "null"], description: "base64url: JSON when `clear`, an envelope when `sealed`" }
+        after_data: { type: [string, "null"], description: As before_data }
+    AuditPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AuditEntry" }
+        total: { type: integer }
+    AuditVerification:
+      type: object
+      required: [status, rows_checked, first_broken_seq, consultations, anchors]
+      properties:
+        status: { type: string, enum: [ok, broken] }
+        rows_checked: { type: integer }
+        first_broken_seq: { type: [integer, "null"], description: First broken row of the chain }
+        consultations:
+          type: object
+          required: [rows_checked, mismatches]
+          properties:
+            rows_checked: { type: integer }
+            mismatches: { type: integer }
+        anchors:
+          type: object
+          required: [checked, first_broken_seq, confirmed, verified, latest]
+          properties:
+            checked: { type: integer }
+            first_broken_seq: { type: [integer, "null"] }
+            confirmed: { type: integer, description: Anchors with a Bitcoin attestation }
+            verified: { type: integer, description: Confirmed anchors that match the header of their block }
+            latest:
+              type: [object, "null"]
+              description: Newest confirmed anchor
+              required: [seq, block_height, block_time]
+              properties:
+                seq: { type: integer }
+                block_height: { type: integer }
+                block_time: { type: [string, "null"], format: date-time, description: Null when the block was not checked }
+    Anchoring:
+      type: object
+      required: [available, enabled, queued, submitted, confirmed, last_error_at]
+      properties:
+        available: { type: boolean, description: The installation has at least one calendar }
+        enabled: { type: boolean }
+        queued: { type: integer }
+        submitted: { type: integer }
+        confirmed: { type: integer }
+        last_error_at: { type: [string, "null"], format: date-time }
+    Anchor:
+      type: object
+      required: [id, day, seq, hash, status, submitted_at, block_height]
+      properties:
+        id: { type: string, format: uuid }
+        day: { type: string, format: date }
+        seq: { type: integer }
+        hash: { type: string, description: Hash of the audit row in lower-case hexadecimal }
+        status: { type: string, enum: [queued, submitted, confirmed] }
+        submitted_at: { type: [string, "null"], format: date-time }
+        block_height: { type: [integer, "null"] }
+    AnchorPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Anchor" }
+        total: { type: integer }
+    IntegrityReport:
+      type: object
+      required: [id, occurred_at, actor_name, status]
+      properties:
+        id: { type: string, format: uuid }
+        occurred_at: { type: string, format: date-time }
+        actor_name: { type: string }
+        status: { type: string, enum: [ok, broken] }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            fields:
+              type: object
+              additionalProperties: { type: string }
+    Role:
+      type: string
+      enum: [principal, teacher]
+    Username:
+      type: string
+      pattern: "^[a-z0-9][a-z0-9._-]{2,31}$"
+      description: Lowercase; the server lowercases and trims the input before checking.
+    AuthSecret:
+      type: string
+      description: base64url of exactly 32 bytes, derived by the client from the password.
+    PublicKey:
+      type: string
+      description: base64url of an uncompressed P-256 point (65 bytes, first byte 0x04).
+    Envelope:
+      type: string
+      description: |
+        base64url of an AES-256-GCM envelope:
+        `version (1 byte, 0x01) ‖ key_id (16) ‖ nonce (12) ‖ ciphertext ‖ tag (16)`.
+        At least 45 bytes, at most 65536 bytes. The server only checks the
+        version byte and the length.
+    WrappedKey:
+      type: string
+      description: |
+        base64url of an ECIES-wrapped key:
+        `version (1 byte, 0x01) ‖ ephemeral public key (65) ‖ nonce (12) ‖ ciphertext (32) ‖ tag (16)`,
+        126 bytes in total. The server only checks the version byte and the length.
+    Argon2Params:
+      type: object
+      required: [salt, memory_kib, iterations, parallelism]
+      properties:
+        salt: { type: string, description: "base64url of 16 bytes" }
+        memory_kib: { type: integer, minimum: 8192 }
+        iterations: { type: integer, minimum: 1 }
+        parallelism: { type: integer, minimum: 1 }
+    SetupStatus:
+      type: object
+      required: [configured, principal_active, school_year_open, school_year_exists]
+      properties:
+        configured: { type: boolean, description: A school exists. }
+        principal_active: { type: boolean, description: At least one principal completed activation. }
+        school_year_open: { type: boolean }
+        school_year_exists: { type: boolean, description: "A year was opened at least once, whatever its status now." }
+    SetupRequest:
+      type: object
+      required: [notice_acknowledged, school, principal]
+      properties:
+        notice_acknowledged: { type: boolean, const: true }
+        school:
+          type: object
+          required: [code, name]
+          properties:
+            code:
+              type: string
+              description: Ministry school code (codice meccanografico). Trimmed and uppercased, then must match `^[A-Z]{4}[A-Z0-9]{6}$`.
+            name: { type: string, minLength: 1, maxLength: 200 }
+        principal:
+          type: object
+          required: [first_name, last_name]
+          properties:
+            first_name: { type: string, minLength: 1, maxLength: 100 }
+            last_name: { type: string, minLength: 1, maxLength: 100 }
+    Session:
+      type: object
+      required: [user, school, auth_time, expires_at]
+      properties:
+        user:
+          type: object
+          required: [id, username, first_name, last_name, role]
+          properties:
+            id: { type: string, format: uuid }
+            username: { type: string }
+            first_name: { type: string }
+            last_name: { type: string }
+            role: { $ref: "#/components/schemas/Role" }
+        school:
+          type: object
+          required: [id, code, name]
+          properties:
+            id: { type: string, format: uuid }
+            code: { type: string }
+            name: { type: string }
+        auth_time: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+    MyKeys:
+      type: object
+      required: [public_key, encrypted_private_key, argon2, registry_key, school_years, initiatives]
+      properties:
+        public_key: { $ref: "#/components/schemas/PublicKey" }
+        encrypted_private_key: { $ref: "#/components/schemas/Envelope" }
+        argon2: { $ref: "#/components/schemas/Argon2Params" }
+        registry_key:
+          description: Registry key wrapped for the user, or null if the school has none yet.
+          oneOf:
+            - $ref: "#/components/schemas/WrappedKey"
+            - type: "null"
+        school_years:
+          type: array
+          items:
+            type: object
+            required: [school_year_id, wrapped_year_key]
+            properties:
+              school_year_id: { type: string, format: uuid }
+              wrapped_year_key: { $ref: "#/components/schemas/WrappedKey" }
+        initiatives:
+          type: array
+          items:
+            type: object
+            required: [initiative_id, wrapped_key]
+            properties:
+              initiative_id: { type: string, format: uuid }
+              wrapped_key: { $ref: "#/components/schemas/WrappedKey" }
+    SchoolYear:
+      type: object
+      required: [id, label, status, starts_on, ends_on, recovery_verified, recovery_public_key, closed_at, shredded_at, sheet_destroyed_at]
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string, pattern: "^[0-9]{4}/[0-9]{4}$", examples: ["2026/2027"] }
+        status: { type: string, enum: [open, closed, shredded] }
+        starts_on: { type: string, format: date, description: "1 September of the first year." }
+        ends_on: { type: string, format: date, description: "31 August of the second year." }
+        recovery_verified: { type: boolean }
+        closed_at: { type: [string, "null"], format: date-time }
+        shredded_at: { type: [string, "null"], format: date-time, description: The epoch key was destroyed. }
+        sheet_destroyed_at: { type: [string, "null"], format: date-time }
+        recovery_public_key:
+          $ref: "#/components/schemas/PublicKey"
+          description: The year's recovery public key; the client wraps keys for the recovery sheet with it (for example initiative keys).
+    OpenSchoolYearRequest:
+      type: object
+      required:
+        - label
+        - recovery_public_key
+        - recovery_check_hash
+        - epoch_key
+        - wrapped_year_key_for_user
+        - wrapped_year_key_for_recovery
+        - wrapped_registry_key_for_recovery
+      properties:
+        label:
+          type: string
+          description: "`AAAA/AAAA`, the second year equal to the first plus one."
+        recovery_public_key: { $ref: "#/components/schemas/PublicKey" }
+        recovery_check_hash:
+          type: string
+          description: base64url of SHA-256 over the 8-character check code in canonical form (uppercase Crockford base32).
+        epoch_key: { type: string, description: "base64url of 32 bytes." }
+        wrapped_year_key_for_user: { $ref: "#/components/schemas/WrappedKey" }
+        wrapped_year_key_for_recovery: { $ref: "#/components/schemas/WrappedKey" }
+        wrapped_registry_key_for_user: { $ref: "#/components/schemas/WrappedKey" }
+        wrapped_registry_key_for_recovery: { $ref: "#/components/schemas/WrappedKey" }
+    ClassInput:
+      type: object
+      required: [grade, section]
+      properties:
+        grade: { type: integer, minimum: 1, maximum: 5, description: "Year of study (anno di corso)." }
+        section: { type: string, pattern: "^[A-Z]{1,3}$", description: "Trimmed and uppercased before the check." }
+        track: { type: string, maxLength: 60, default: "", description: "Study track or school building (indirizzo o plesso); trimmed." }
+    Class:
+      allOf:
+        - $ref: "#/components/schemas/ClassInput"
+        - type: object
+          required: [id, school_year_id, name, track]
+          properties:
+            id: { type: string, format: uuid }
+            school_year_id: { type: string, format: uuid }
+            name: { type: string, description: "grade followed by section, e.g. `2C`." }
+    StudentInput:
+      type: object
+      required: [school_year_id, encrypted_profile, lookup_hmac, class_ids]
+      properties:
+        school_year_id: { type: string, format: uuid }
+        encrypted_profile: { $ref: "#/components/schemas/Envelope" }
+        lookup_hmac:
+          description: base64url of a 32-byte HMAC, or null when the student has neither external id nor email.
+          oneOf:
+            - type: string
+            - type: "null"
+        class_ids:
+          type: array
+          maxItems: 5
+          items: { type: string, format: uuid }
+          description: Classes of `school_year_id` only.
+    Student:
+      type: object
+      required: [id, encrypted_profile, lookup_hmac, status, classes]
+      properties:
+        id: { type: string, format: uuid }
+        encrypted_profile: { $ref: "#/components/schemas/Envelope" }
+        lookup_hmac: { oneOf: [{ type: string }, { type: "null" }] }
+        status: { type: string, enum: [active, not_enrolled] }
+        classes:
+          type: array
+          description: Enrollments in the requested (or given) school year.
+          items: { $ref: "#/components/schemas/Class" }
+    ImportRequest:
+      type: object
+      required: [school_year_id, rows]
+      properties:
+        school_year_id: { type: string, format: uuid }
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 5000
+          items:
+            type: object
+            required: [encrypted_profile, lookup_hmac, class]
+            properties:
+              encrypted_profile: { $ref: "#/components/schemas/Envelope" }
+              lookup_hmac: { oneOf: [{ type: string }, { type: "null" }] }
+              class:
+                description: Class to enroll the student in, or null.
+                oneOf:
+                  - $ref: "#/components/schemas/ClassInput"
+                  - type: "null"
+    InitiativeText:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        ai_system: { type: string, minLength: 1, maxLength: 120 }
+        ai_partner: { type: string, minLength: 1, maxLength: 120 }
+        purpose: { type: string, minLength: 1, maxLength: 2000 }
+        cohorts: { type: string, minLength: 1, maxLength: 2000 }
+        description: { type: string, maxLength: 4000, default: "" }
+        student_instructions:
+          type: string
+          default: ""
+          description: >-
+            Instructions for the student printed on the delivery slip, one point per line. Lines are trimmed and empty
+            lines dropped; then at most 4 lines of 60 characters each. Empty: the default text of the client.
+        expires_on: { type: string, format: date }
+        expiry_override_reason:
+          type: string
+          maxLength: 500
+          description: Required (1 to 500 characters after trimming) when `expires_on` is after the end of the school year; otherwise ignored.
+        template_params:
+          type: object
+          description: >-
+            Parameters of the platform template (`GoogleWorkspaceParams`). Without a template: absent or empty. In `PUT`, absent
+            leaves them unchanged. Errors: `fields.template_params.<name>`, also for unknown names.
+    CreateInitiativeRequest:
+      allOf:
+        - $ref: "#/components/schemas/InitiativeText"
+        - type: object
+          required:
+            - school_year_id
+            - name
+            - ai_system
+            - ai_partner
+            - purpose
+            - cohorts
+            - requires_initial_password
+            - id_format
+            - expires_on
+            - key_id
+            - wrapped_key_for_user
+            - wrapped_key_for_recovery
+          properties:
+            school_year_id: { type: string, format: uuid }
+            requires_initial_password: { type: boolean }
+            id_format: { type: string, enum: [hex, base32, syllables] }
+            id_prefix: { type: string, pattern: "^[A-Za-z0-9_.-]{0,16}$", default: "" }
+            id_suffix: { type: string, maxLength: 64, pattern: "^[A-Za-z0-9_.-]*(@[A-Za-z0-9.-]+)?$", default: "", description: "Follows the digits of the pseudonym, e.g. an email domain." }
+            key_id: { type: string, description: "base64url of the 16-byte key id of the initiative key (first 16 bytes of its SHA-256)." }
+            wrapped_key_for_user: { $ref: "#/components/schemas/WrappedKey" }
+            wrapped_key_for_recovery: { $ref: "#/components/schemas/WrappedKey" }
+            template_id:
+              type: string
+              enum: ["", google-workspace]
+              default: ""
+              description: >-
+                Platform template (US-42); it never changes. `google-workspace` requires an initial password, a format
+                other than `base32`, a prefix `^[a-z0-9_-]{0,16}$` and a suffix `@domain` in lowercase with a dot.
+    GoogleWorkspaceParams:
+      type: object
+      required: [services, org_unit, account_label]
+      additionalProperties: false
+      properties:
+        services: { type: array, minItems: 1, uniqueItems: true, items: { type: string, enum: [gemini, gemini-notebook] } }
+        org_unit: { type: string, maxLength: 200, description: "Starts with `/`; no commas, quotes or control characters." }
+        account_label: { type: string, minLength: 1, maxLength: 60, description: "Last name of every account. No `<`, `>`, `\"`, commas or control characters; must not start with `=`, `+`, `-` or `@`." }
+        recovery_email: { type: string, maxLength: 254, default: "", description: "One school mailbox for every account; saved in lowercase. Not a pseudonym of the initiative." }
+    UpdateInitiativeRequest:
+      allOf:
+        - $ref: "#/components/schemas/InitiativeText"
+        - type: object
+          required: [name, ai_system, ai_partner, purpose, cohorts, expires_on]
+    CredentialCounts:
+      type: object
+      required: [active, suspended, revoked, expired, to_export, to_withdraw, withdrawable]
+      properties:
+        active: { type: integer }
+        suspended: { type: integer }
+        revoked: { type: integer }
+        expired: { type: integer }
+        to_export: { type: integer, description: "Those of the export scope `new`." }
+        to_withdraw: { type: integer, description: "Those of the export scope `withdraw`." }
+        withdrawable: { type: integer, description: "Those of the export scope `withdraw_all`." }
+    Initiative:
+      type: object
+      description: Every column of the initiative except the wrapped recovery key.
+      required:
+        - id
+        - school_id
+        - school_year_id
+        - name
+        - ai_system
+        - ai_partner
+        - purpose
+        - cohorts
+        - description
+        - student_instructions
+        - requires_initial_password
+        - id_format
+        - id_prefix
+        - id_suffix
+        - activated_on
+        - expires_on
+        - expiry_override_reason
+        - status
+        - key_id
+        - expiry_acknowledged
+        - created_by
+        - created_at
+        - updated_at
+        - credential_counts
+        - renewed_from
+        - template_id
+        - template_params
+      properties:
+        id: { type: string, format: uuid }
+        school_id: { type: string, format: uuid }
+        school_year_id: { type: string, format: uuid }
+        name: { type: string }
+        ai_system: { type: string }
+        ai_partner: { type: string }
+        purpose: { type: string }
+        cohorts: { type: string }
+        description: { type: string }
+        student_instructions: { type: string, description: "One point per line; empty for the default text." }
+        requires_initial_password: { type: boolean }
+        id_format: { type: string, enum: [hex, base32, syllables] }
+        id_prefix: { type: string }
+        id_suffix: { type: string }
+        activated_on: { type: string, format: date }
+        expires_on: { type: string, format: date }
+        expiry_override_reason: { type: [string, "null"] }
+        status: { type: string, enum: [active, suspended, expired, closed] }
+        key_id: { type: string, description: "base64url, 16 bytes." }
+        expiry_acknowledged: { type: boolean }
+        created_by: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        credential_counts: { $ref: "#/components/schemas/CredentialCounts" }
+        renewed_from: { type: [string, "null"], format: uuid, description: Initiative of a closed year that this one renews. }
+        template_id: { type: string, description: "Platform template; empty when there is none." }
+        template_params:
+          description: Empty object when there is no template.
+          anyOf:
+            - $ref: "#/components/schemas/GoogleWorkspaceParams"
+            - { type: object, maxProperties: 0 }
+    InitiativeNotices:
+      type: object
+      required: [expired, expiring, reviews_due]
+      properties:
+        reviews_due:
+          type: array
+          description: Active initiatives whose teacher grants were last reviewed (or started) 90 or more days ago (US-07).
+          items:
+            type: object
+            required: [id, name, due_since]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              due_since: { type: string, format: date }
+        expired:
+          type: array
+          items:
+            type: object
+            required: [id, name, expires_on]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              expires_on: { type: string, format: date }
+        expiring:
+          type: array
+          items:
+            type: object
+            required: [id, name, expires_on, days_left]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              expires_on: { type: string, format: date }
+              days_left: { type: integer, minimum: 0, maximum: 30 }
+    CredentialItem:
+      type: object
+      description: A credential without its encrypted part.
+      required: [id, student_id, status, created_at, revoked_at, revocation_reason, printed]
+      properties:
+        id: { type: string, format: uuid }
+        student_id: { type: string, format: uuid }
+        status: { type: string, enum: [active, suspended, revoked, expired] }
+        created_at: { type: string, format: date-time }
+        revoked_at: { type: [string, "null"], format: date-time }
+        revocation_reason: { type: [string, "null"], description: "The reason sent with the revocation, or `replaced`." }
+        printed: { type: boolean, description: The credential appeared on a delivery sheet. }
+    CredentialSecret:
+      type: object
+      description: |
+        The encrypted part of a credential, built by the browser:
+        `ai_id_enc = seal(initiative_key, raw 16-byte pseudonym)`,
+        `ai_id_index = HMAC-SHA-256(HKDF(initiative_key, "scrinium/ai-id"), raw)`,
+        `initial_password_enc = seal(initiative_key, UTF-8 password)`.
+      required: [ai_id_enc, ai_id_index]
+      properties:
+        ai_id_enc: { $ref: "#/components/schemas/Envelope" }
+        ai_id_index: { type: string, description: "base64url of 32 bytes, unique." }
+        initial_password_enc:
+          description: Required if and only if the initiative requires an initial password (null or absent otherwise).
+          oneOf:
+            - $ref: "#/components/schemas/Envelope"
+            - type: "null"
+    ReasonRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500, description: Length after trimming. }
+    User:
+      type: object
+      required:
+        - id
+        - first_name
+        - last_name
+        - role
+        - status
+        - username
+        - public_key
+        - key_attestation
+        - created_at
+        - activated_at
+        - locked_until
+        - invitation_expires_at
+        - has_registry_key
+        - school_year_ids
+      properties:
+        id: { type: string, format: uuid }
+        first_name: { type: string }
+        last_name: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        status: { type: string, enum: [invited, active, locked, revoked] }
+        username: { type: [string, "null"] }
+        public_key: { type: [string, "null"], description: "See `PublicKey`." }
+        key_attestation: { type: [string, "null"], description: "base64url of 32 bytes; opaque to the server." }
+        created_at: { type: string, format: date-time }
+        activated_at: { type: [string, "null"], format: date-time }
+        locked_until: { type: [string, "null"], format: date-time }
+        invitation_expires_at: { type: [string, "null"], format: date-time, description: Only while `invited`. }
+        has_registry_key: { type: boolean }
+        school_year_ids:
+          type: array
+          description: Years whose key the user holds.
+          items: { type: string, format: uuid }
+    UserList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/User" } }
+    InviteUserRequest:
+      type: object
+      required: [first_name, last_name, role]
+      properties:
+        first_name: { type: string, minLength: 1, maxLength: 100 }
+        last_name: { type: string, minLength: 1, maxLength: 100 }
+        role: { $ref: "#/components/schemas/Role" }
+    Invitation:
+      type: object
+      required: [user, activation_code, expires_at]
+      properties:
+        user: { $ref: "#/components/schemas/User" }
+        activation_code: { type: string }
+        expires_at: { type: string, format: date-time }
+    AccessKeysRequest:
+      type: object
+      required: [public_key, wrapped_registry_key, school_year_id, wrapped_year_key, key_attestation]
+      properties:
+        public_key: { $ref: "#/components/schemas/PublicKey" }
+        wrapped_registry_key: { $ref: "#/components/schemas/WrappedKey" }
+        school_year_id: { type: string, format: uuid }
+        wrapped_year_key: { $ref: "#/components/schemas/WrappedKey" }
+        key_attestation: { type: string, description: "base64url of 32 bytes." }
+        initiatives:
+          type: array
+          maxItems: 100
+          description: Initiatives of the year on which the user has a grant with `key_missing`.
+          items: { $ref: "#/components/schemas/WrappedKeyEntry" }
+    LockNotices:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, user_id, first_name, last_name, cause, locked_at, locked_until]
+            properties:
+              id: { type: string, format: uuid }
+              user_id: { type: string, format: uuid }
+              first_name: { type: string }
+              last_name: { type: string }
+              cause: { type: string, enum: [login_failures, denied_attempts] }
+              locked_at: { type: string, format: date-time }
+              locked_until: { type: string, format: date-time }
+    Grant:
+      type: object
+      required: [initiative_id, user_id, first_name, last_name, role, starts_on, ends_on, authorized_by, last_reviewed_on, state, key_missing]
+      properties:
+        initiative_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        first_name: { type: string }
+        last_name: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        starts_on: { type: string, format: date }
+        ends_on: { type: string, format: date }
+        authorized_by: { type: string, format: uuid }
+        last_reviewed_on: { type: [string, "null"], format: date }
+        state: { type: string, enum: [active, scheduled, ended] }
+        key_missing:
+          type: boolean
+          description: |
+            The grant has no wrapped key since a reactivation (US-38) and gives no
+            access until a principal delivers it. Always false for a closed initiative.
+    GrantList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Grant" } }
+    UserGrant:
+      allOf:
+        - $ref: "#/components/schemas/Grant"
+        - type: object
+          required: [initiative_name, initiative_status]
+          properties:
+            initiative_name: { type: string }
+            initiative_status: { type: string, enum: [active, suspended, expired, closed] }
+    UserGrantList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/UserGrant" } }
+    StudentInitiativeList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [initiative_id, name, initiative_status, credential_status]
+            properties:
+              initiative_id: { type: string, format: uuid }
+              name: { type: string }
+              initiative_status: { type: string, enum: [active, suspended, expired, closed] }
+              credential_status:
+                type: string
+                enum: [active, suspended, revoked, expired]
+                description: The active credential's status, otherwise the most recent one's.
+    GrantRequest:
+      type: object
+      required: [public_key, wrapped_key, starts_on, ends_on]
+      properties:
+        public_key: { $ref: "#/components/schemas/PublicKey" }
+        wrapped_key: { $ref: "#/components/schemas/WrappedKey" }
+        starts_on: { type: string, format: date }
+        ends_on: { type: string, format: date }
+    LookupReason:
+      type: string
+      enum: [teaching_support, security, audit]
+    LookupRequest:
+      oneOf:
+        - type: object
+          required: [kind, reason, lookups]
+          properties:
+            kind: { type: string, const: pseudonym }
+            reason: { $ref: "#/components/schemas/LookupReason" }
+            note: { type: string, maxLength: 500 }
+            lookups:
+              type: array
+              minItems: 1
+              maxItems: 200
+              items:
+                type: object
+                required: [initiative_id, ai_id_index]
+                properties:
+                  initiative_id: { type: string, format: uuid }
+                  ai_id_index: { type: string, description: "base64url of 32 bytes." }
+        - type: object
+          required: [kind, reason, initiative_id, student_id]
+          properties:
+            kind: { type: string, const: student }
+            reason: { $ref: "#/components/schemas/LookupReason" }
+            note: { type: string, maxLength: 500 }
+            initiative_id: { type: string, format: uuid }
+            student_id: { type: string, format: uuid }
+    LookupResult:
+      type: object
+      required: [consultation_id, initiative_id, credential, student]
+      properties:
+        consultation_id: { type: string, format: uuid }
+        initiative_id: { type: string, format: uuid }
+        credential:
+          type: object
+          required: [id, status, ai_id_enc]
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [active, suspended, revoked, expired] }
+            ai_id_enc: { $ref: "#/components/schemas/Envelope" }
+        student:
+          type: object
+          required: [id, encrypted_profile, classes]
+          properties:
+            id: { type: string, format: uuid }
+            encrypted_profile: { $ref: "#/components/schemas/Envelope" }
+            classes: { type: array, items: { $ref: "#/components/schemas/Class" } }
+    BackupFile:
+      type: object
+      required: [file_name, created_at, size]
+      properties:
+        file_name: { type: string }
+        created_at: { type: string, format: date-time }
+        size: { type: integer }
+    BackupStatus:
+      type: object
+      required: [folder, folder_managed, folder_available, last_backup, last_error, reminder, backup_count]
+      properties:
+        folder: { type: [string, "null"] }
+        folder_managed: { type: boolean }
+        folder_available: { type: boolean }
+        last_backup: { oneOf: [{ $ref: "#/components/schemas/BackupFile" }, { type: "null" }] }
+        last_error: { type: [object, "null"], required: [code, occurred_at], properties: { code: { type: string }, occurred_at: { type: string, format: date-time } } }
+        reminder: { type: boolean }
+        backup_count: { type: integer }
+    BackupCreated:
+      type: object
+      required: [file_name, created_at, size, deleted]
+      properties:
+        file_name: { type: string }
+        created_at: { type: string, format: date-time }
+        size: { type: integer }
+        deleted: { type: integer }
+    BackupFolderRequest:
+      type: object
+      required: [folder]
+      properties:
+        folder: { type: string }
+    BackupCleanup:
+      type: object
+      required: [deleted]
+      properties:
+        deleted: { type: integer }
+    YearRef:
+      type: object
+      required: [id, label]
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string }
+    RestoreCandidate:
+      type: object
+      required: [restore_id, created_at, school_code, school_name, school_years]
+      properties:
+        restore_id: { type: string }
+        created_at: { type: string, format: date-time }
+        school_code: { type: string }
+        school_name: { type: string }
+        school_years: { type: array, items: { $ref: "#/components/schemas/YearRef" } }
+    EpochKeyEntry:
+      type: object
+      required: [school_year_id, epoch_key]
+      properties:
+        school_year_id: { type: string, format: uuid }
+        epoch_key: { type: string, description: "base64url of 32 bytes." }
+    RestoreRequest:
+      type: object
+      required: [epoch_keys]
+      properties:
+        epoch_keys: { type: array, items: { $ref: "#/components/schemas/EpochKeyEntry" } }
+    RecoveryStartRequest:
+      type: object
+      required: [recovery_public_keys]
+      properties:
+        recovery_public_keys: { type: array, minItems: 1, maxItems: 5, items: { $ref: "#/components/schemas/PublicKey" } }
+    RecoveryChallenge:
+      type: object
+      required: [school_year_id, challenge]
+      properties:
+        school_year_id: { type: string, format: uuid }
+        challenge: { $ref: "#/components/schemas/WrappedKey" }
+    RecoveryStart:
+      type: object
+      required: [recovery_id, challenges]
+      properties:
+        recovery_id: { type: string }
+        challenges: { type: array, items: { $ref: "#/components/schemas/RecoveryChallenge" } }
+    RecoveryAnswer:
+      type: object
+      required: [school_year_id, answer]
+      properties:
+        school_year_id: { type: string, format: uuid }
+        answer: { type: string, description: "base64url of 32 bytes." }
+    RecoveryProof:
+      type: object
+      required: [answers]
+      properties:
+        answers: { type: array, items: { $ref: "#/components/schemas/RecoveryAnswer" } }
+    RecoveryPrincipal:
+      type: object
+      required: [id, first_name, last_name, username]
+      properties:
+        id: { type: string, format: uuid }
+        first_name: { type: string }
+        last_name: { type: string }
+        username: { type: string }
+    NamedWrappedKey:
+      type: object
+      required: [id, name, wrapped_key]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        wrapped_key: { $ref: "#/components/schemas/WrappedKey" }
+    WrappedKeyEntry:
+      type: object
+      required: [id, wrapped_key]
+      properties:
+        id: { type: string, format: uuid }
+        wrapped_key: { $ref: "#/components/schemas/WrappedKey" }
+    RecoveryYear:
+      type: object
+      required: [id, label, wrapped_year_key, wrapped_registry_key, initiatives]
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string }
+        wrapped_year_key: { $ref: "#/components/schemas/WrappedKey" }
+        wrapped_registry_key: { $ref: "#/components/schemas/WrappedKey" }
+        initiatives: { type: array, items: { $ref: "#/components/schemas/NamedWrappedKey" } }
+    RecoveryMaterial:
+      type: object
+      required: [argon2, principals, school_years, missing_years]
+      properties:
+        argon2: { $ref: "#/components/schemas/Argon2Params" }
+        principals: { type: array, items: { $ref: "#/components/schemas/RecoveryPrincipal" } }
+        school_years: { type: array, items: { $ref: "#/components/schemas/RecoveryYear" } }
+        missing_years: { type: array, items: { type: string } }
+    RecoveryTotpRequest:
+      type: object
+      required: [username]
+      properties:
+        username: { $ref: "#/components/schemas/Username" }
+    TotpSecret:
+      type: object
+      required: [secret, otpauth_uri]
+      properties:
+        secret: { type: string }
+        otpauth_uri: { type: string }
+    YearKeyEntry:
+      type: object
+      required: [id, wrapped_year_key]
+      properties:
+        id: { type: string, format: uuid }
+        wrapped_year_key: { $ref: "#/components/schemas/WrappedKey" }
+    RecoveryCompleteRequest:
+      type: object
+      required: [mode, user_id, auth_secret, public_key, encrypted_private_key, totp_code, wrapped_registry_key, school_years, initiatives]
+      properties:
+        mode: { type: string, enum: [reset, takeover] }
+        user_id: { type: string, format: uuid }
+        first_name: { type: string, maxLength: 100, description: "`takeover` only." }
+        last_name: { type: string, maxLength: 100, description: "`takeover` only." }
+        username: { $ref: "#/components/schemas/Username" }
+        auth_secret: { $ref: "#/components/schemas/AuthSecret" }
+        public_key: { $ref: "#/components/schemas/PublicKey" }
+        encrypted_private_key: { $ref: "#/components/schemas/Envelope" }
+        totp_code: { type: string, pattern: "^[0-9]{6}$" }
+        wrapped_registry_key: { $ref: "#/components/schemas/WrappedKey" }
+        school_years: { type: array, items: { $ref: "#/components/schemas/YearKeyEntry" } }
+        initiatives: { type: array, items: { $ref: "#/components/schemas/WrappedKeyEntry" } }
+    RecoverySheetMaterial:
+      type: object
+      required: [epoch_key, initiatives]
+      properties:
+        epoch_key: { type: string, description: "base64url of 32 bytes." }
+        initiatives: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string, format: uuid }, name: { type: string } } } }
+    RecoverySheetRequest:
+      type: object
+      required: [recovery_public_key, recovery_check_hash, wrapped_year_key, wrapped_registry_key, initiatives]
+      properties:
+        recovery_public_key: { $ref: "#/components/schemas/PublicKey" }
+        recovery_check_hash: { type: string, description: "base64url of 32 bytes." }
+        wrapped_year_key: { $ref: "#/components/schemas/WrappedKey" }
+        wrapped_registry_key: { $ref: "#/components/schemas/WrappedKey" }
+        initiatives: { type: array, items: { $ref: "#/components/schemas/WrappedKeyEntry" } }
+    RevokedHolder:
+      type: object
+      required: [first_name, last_name, revoked_at]
+      properties:
+        first_name: { type: string }
+        last_name: { type: string }
+        revoked_at: { type: string, format: date-time }
+    KeyList:
+      type: object
+      required: [registry, initiatives]
+      properties:
+        registry: { type: object, required: [suggested_by], properties: { suggested_by: { type: array, items: { $ref: "#/components/schemas/RevokedHolder" } } } }
+        initiatives: { type: array, items: { type: object, required: [id, name, held, suggested_by], properties: { id: { type: string, format: uuid }, name: { type: string }, held: { type: boolean }, suggested_by: { type: array, items: { $ref: "#/components/schemas/RevokedHolder" } } } } }
+    KeyHolder:
+      type: object
+      required: [user_id, first_name, last_name, role, public_key, key_attestation]
+      properties:
+        user_id: { type: string, format: uuid }
+        first_name: { type: string }
+        last_name: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        public_key: { $ref: "#/components/schemas/PublicKey" }
+        key_attestation: { type: [string, "null"] }
+    RegistrySnapshot:
+      type: object
+      required: [revision, students, holders, school_years]
+      properties:
+        revision: { type: string }
+        students: { type: array, items: { type: object, required: [id, encrypted_profile], properties: { id: { type: string, format: uuid }, encrypted_profile: { $ref: "#/components/schemas/Envelope" } } } }
+        holders: { type: array, items: { $ref: "#/components/schemas/KeyHolder" } }
+        school_years: { type: array, items: { type: object, required: [id, label, recovery_public_key], properties: { id: { type: string, format: uuid }, label: { type: string }, recovery_public_key: { $ref: "#/components/schemas/PublicKey" } } } }
+    RegistryRotation:
+      type: object
+      required: [revision, students, holders, school_years]
+      properties:
+        revision: { type: string }
+        students: { type: array, items: { type: object, required: [id, encrypted_profile, lookup_hmac], properties: { id: { type: string, format: uuid }, encrypted_profile: { $ref: "#/components/schemas/Envelope" }, lookup_hmac: { type: [string, "null"] } } } }
+        holders: { type: array, items: { type: object, required: [user_id, wrapped_key, key_attestation], properties: { user_id: { type: string, format: uuid }, wrapped_key: { $ref: "#/components/schemas/WrappedKey" }, key_attestation: { type: string, description: "base64url of 32 bytes." } } } }
+        school_years: { type: array, items: { type: object, required: [id, wrapped_registry_key], properties: { id: { type: string, format: uuid }, wrapped_registry_key: { $ref: "#/components/schemas/WrappedKey" } } } }
+    InitiativeSnapshot:
+      type: object
+      required: [revision, key_id, credentials, holders, recovery_public_key]
+      properties:
+        revision: { type: string }
+        key_id: { type: string, description: "base64url of 16 bytes." }
+        credentials: { type: array, items: { type: object, required: [id, ai_id_enc, initial_password_enc], properties: { id: { type: string, format: uuid }, ai_id_enc: { $ref: "#/components/schemas/Envelope" }, initial_password_enc: { type: [string, "null"] } } } }
+        holders: { type: array, items: { $ref: "#/components/schemas/KeyHolder" } }
+        recovery_public_key: { $ref: "#/components/schemas/PublicKey" }
+    InitiativeRotation:
+      type: object
+      required: [revision, key_id, credentials, holders, wrapped_key_recovery]
+      properties:
+        revision: { type: string }
+        key_id: { type: string, description: "base64url of 16 bytes." }
+        credentials: { type: array, items: { type: object, required: [id, ai_id_enc, ai_id_index, initial_password_enc], properties: { id: { type: string, format: uuid }, ai_id_enc: { $ref: "#/components/schemas/Envelope" }, ai_id_index: { type: string, description: "base64url of 32 bytes." }, initial_password_enc: { type: [string, "null"] } } } }
+        holders: { type: array, items: { type: object, required: [user_id, wrapped_key], properties: { user_id: { type: string, format: uuid }, wrapped_key: { $ref: "#/components/schemas/WrappedKey" } } } }
+        wrapped_key_recovery: { $ref: "#/components/schemas/WrappedKey" }
+    RotationResult:
+      type: object
+      required: [records, backup]
+      properties:
+        records: { type: integer }
+        backup: { oneOf: [{ $ref: "#/components/schemas/BackupFile" }, { type: "null" }] }
+    YearClosing:
+      type: object
+      required: [school_year, early, credentials, initiatives, target_years, registry_recovery_left]
+      properties:
+        school_year: { $ref: "#/components/schemas/SchoolYear" }
+        early: { type: boolean, description: "Today is not after `ends_on`." }
+        credentials: { type: integer }
+        initiatives: { type: array, items: { type: object, required: [id, name, status, expires_on, credentials, beyond_end, template_id, to_withdraw, exported_live], properties: { id: { type: string, format: uuid }, name: { type: string }, status: { type: string, enum: [active, suspended, expired, closed] }, expires_on: { type: string, format: date }, credentials: { type: integer }, beyond_end: { type: boolean }, template_id: { type: string }, to_withdraw: { type: integer, description: "See `CredentialCounts`." }, exported_live: { type: integer, description: "Exported, active or suspended." } } } }
+        target_years: { type: array, items: { type: object, required: [id, label, ends_on, recovery_public_key, key_held], properties: { id: { type: string, format: uuid }, label: { type: string }, ends_on: { type: string, format: date }, recovery_public_key: { $ref: "#/components/schemas/PublicKey" }, key_held: { type: boolean } } } }
+        registry_recovery_left: { type: boolean, description: "Another year is open, so another sheet can recover the registry key." }
+    ClosingSnapshotRequest:
+      type: object
+      required: [target_year_id, initiative_ids]
+      properties:
+        target_year_id: { type: string, format: uuid }
+        initiative_ids: { type: array, minItems: 1, maxItems: 100, items: { type: string, format: uuid } }
+    ClosingSnapshot:
+      type: object
+      required: [revision, initiatives]
+      properties:
+        revision: { type: string }
+        initiatives: { type: array, items: { type: object, required: [id, key_id, credentials, holders, skipped_holders], properties: { id: { type: string, format: uuid }, key_id: { type: string, description: "base64url of 16 bytes." }, credentials: { type: array, items: { type: object, required: [id, student_id, ai_id_enc, initial_password_enc], properties: { id: { type: string, format: uuid }, student_id: { type: string, format: uuid }, ai_id_enc: { $ref: "#/components/schemas/Envelope" }, initial_password_enc: { type: [string, "null"] } } } }, holders: { type: array, items: { $ref: "#/components/schemas/KeyHolder" } }, skipped_holders: { type: array, items: { type: object, required: [user_id, first_name, last_name], properties: { user_id: { type: string, format: uuid }, first_name: { type: string }, last_name: { type: string } } } } } } }
+    CloseYearRequest:
+      type: object
+      required: [label, decisions]
+      properties:
+        label: { type: string, description: "Label of the year, typed as a confirmation." }
+        target_year_id: { type: string, format: uuid }
+        revision: { type: string }
+        decisions: { type: array, items: { type: object, required: [initiative_id, action, reason], properties: { initiative_id: { type: string, format: uuid }, action: { type: string, enum: [close, extend, replace] }, reason: { type: string, minLength: 1, maxLength: 500 }, renewal: { type: object, required: [key_id, wrapped_key_recovery, holders, credentials], properties: { key_id: { type: string, description: "base64url of 16 bytes." }, wrapped_key_recovery: { $ref: "#/components/schemas/WrappedKey" }, holders: { type: array, items: { type: object, required: [user_id, wrapped_key], properties: { user_id: { type: string, format: uuid }, wrapped_key: { $ref: "#/components/schemas/WrappedKey" } } } }, credentials: { type: array, items: { type: object, required: [source_id, ai_id_enc, ai_id_index, initial_password_enc], properties: { source_id: { type: string, format: uuid }, ai_id_enc: { $ref: "#/components/schemas/Envelope" }, ai_id_index: { type: string, description: "base64url of 32 bytes." }, initial_password_enc: { type: [string, "null"] } } } } } } } } }
+    YearClosed:
+      type: object
+      required: [school_year, report_id, renewed, backup]
+      properties:
+        school_year: { $ref: "#/components/schemas/SchoolYear" }
+        report_id: { type: string, format: uuid }
+        renewed: { type: array, items: { type: object, required: [from_id, id, name], properties: { from_id: { type: string, format: uuid }, id: { type: string, format: uuid }, name: { type: string } } } }
+        backup: { oneOf: [{ $ref: "#/components/schemas/BackupFile" }, { type: "null" }] }
+    DeletionReportList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { type: object, required: [id, kind, school_year_label, occurred_at, actor_name, records], properties: { id: { type: string, format: uuid }, kind: { type: string, enum: [year_closing, student_cleanup] }, school_year_label: { type: [string, "null"] }, occurred_at: { type: string, format: date-time }, actor_name: { type: string }, records: { type: integer, description: "Credentials or students deleted." } } } }
+    StudentCleanup:
+      type: object
+      required: [student_ids, enrolled, kept, to_withdraw]
+      properties:
+        student_ids: { type: array, items: { type: string, format: uuid } }
+        to_withdraw:
+          type: array
+          description: >-
+            Initiatives with a platform template whose exported accounts are in no withdrawal file yet and belong to the
+            students to delete (US-42). After the cleanup that file cannot be made.
+          items:
+            type: object
+            required: [initiative_id, name, template_id, credentials]
+            properties:
+              initiative_id: { type: string, format: uuid }
+              name: { type: string }
+              template_id: { type: string }
+              credentials: { type: integer }
+        enrolled: { type: integer, description: "Students to delete who are in a class of an open year." }
+        kept: { type: integer }
+    StudentCleanupRequest:
+      allOf:
+        - $ref: "#/components/schemas/RegistryRotation"
+        - type: object
+          required: [delete_student_ids]
+          description: "`students` lists only the students that remain."
+          properties:
+            delete_student_ids: { type: array, items: { type: string, format: uuid } }
+    StudentCleanupResult:
+      type: object
+      required: [deleted, report_id, backup]
+      properties:
+        deleted: { type: integer }
+        report_id: { type: string, format: uuid }
+        backup: { oneOf: [{ $ref: "#/components/schemas/BackupFile" }, { type: "null" }] }
+    SchoolProfile:
+      type: object
+      required: [code, name, dpo, training_info]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        dpo: { type: string, maxLength: 1000 }
+        training_info: { type: string, maxLength: 1000 }
+    SchoolProfileUpdate:
+      type: object
+      required: [dpo, training_info]
+      properties:
+        dpo: { type: string, maxLength: 1000 }
+        training_info: { type: string, maxLength: 1000 }
+    AuthorizationData:
+      type: object
+      required: [training_notes, dpo_opinion, review_on]
+      properties:
+        training_notes: { type: string, maxLength: 2000 }
+        dpo_opinion: { type: string, maxLength: 2000 }
+        review_on: { type: [string, "null"], format: date }
+
+security:
+  - session: []
