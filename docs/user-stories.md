@@ -282,6 +282,7 @@ Regole valide per tutte le storie:
 - [ ] Versione, licenza, codice sorgente e presentazione di Onlitest APS stanno in una pagina raggiungibile da ogni schermata di lavoro.
 - [ ] Il riquadro nella dashboard si nasconde con un clic e non torna.
 - [ ] Per far sapere che si usa Scrinium si scrive un'email: l'app non comunica nulla da sola.
+- [ ] Un errore si segnala per email, senza account, oppure su GitHub; la pagina spiega la differenza e ricorda di non scrivere dati personali.
 
 > Vedi la [specifica](specs/informazioni.md).
 

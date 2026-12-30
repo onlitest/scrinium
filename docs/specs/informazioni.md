@@ -1,7 +1,8 @@
 # Specifica · Informazioni su Scrinium e Onlitest
 
 Chi usa Scrinium deve poter sapere chi lo sviluppa, che cos'altro offre e come
-scrivergli, senza che questo intralci il lavoro (US-41).
+scrivergli, anche per segnalare un errore, senza che questo intralci il lavoro
+(US-41).
 
 ## 1. Regole
 
@@ -24,17 +25,26 @@ anche alla larghezza minima della barra. È testo, non il logo.
 
 Titolo della scheda «Informazioni · Scrinium», `h1` «Informazioni su Scrinium».
 Per tutti gli utenti con la sessione aperta, anche se aspettano ancora le chiavi
-(come `/account`). Tre sezioni `h2`:
+(come `/account`). Quattro sezioni `h2`:
 
 1. **Il programma.** «Versione» seguita da `version` di `GET /api/v1/health`; se
    la richiesta non riesce la riga manca, il resto della pagina resta. «Software
    libero, con licenza EUPL-1.2.» Link «Guide all'uso» e «Codice sorgente su
    GitHub».
-2. **Chi lo sviluppa.** «Scrinium è un progetto di Onlitest APS, associazione di
+2. **Segnala un errore.** «Se qualcosa non funziona, puoi dircelo in due modi.» Un
+   elenco di due voci, ognuna con il link e una frase:
+   - «Segnala per email»: «Non serve un account. Si apre il tuo programma di posta
+     con un messaggio da completare.»
+   - «Segnala su GitHub»: «Serve un account gratuito e la segnalazione è pubblica:
+     chiunque può leggerla e seguirne gli sviluppi.»
+
+   Sotto: «Non scrivere nomi di studenti o docenti, pseudonimi né password, nemmeno
+   nelle immagini.»
+3. **Chi lo sviluppa.** «Scrinium è un progetto di Onlitest APS, associazione di
    docenti e studenti senza scopo di lucro. Con la piattaforma Onlitest le scuole
    creano, somministrano e correggono verifiche online, anche come prove comuni
    per più classi.» Link «Onlitest per le scuole».
-3. **Facci sapere che usi Scrinium.** «Sapere chi usa il programma ci aiuta a
+4. **Facci sapere che usi Scrinium.** «Sapere chi usa il programma ci aiuta a
    decidere su che cosa lavorare nei prossimi sviluppi. Scrinium non ci comunica
    nulla da solo: se ti va, scrivici tu.» Link «Scrivi a scuole@onlitest.it» e,
    sotto, «Si apre il tuo programma di posta con un messaggio da completare. Non
@@ -87,8 +97,8 @@ sua guida nel campo `guide` di `InitiativeTemplate`. I link non si stampano e no
 contengono mai dati della scuola, degli utenti o degli studenti: sono indirizzi
 fissi, senza parametri. Senza Internet la pagina funziona lo stesso.
 
-Nell'app desktop il menu «Help» ha come prima voce «Guide all'uso», poi «Scrinium
-su GitHub».
+Nell'app desktop il menu «Help» ha come prima voce «Guide all'uso», poi «Segnala un
+errore», che apre la spiegazione dei due modi sul sito, e «Scrinium su GitHub».
 
 ## 3. Collegamenti
 
@@ -99,11 +109,20 @@ su GitHub».
 | Guide all'uso | `https://scrinium.onlitest.it/docs/` |
 | Una guida di §2.4 | `https://scrinium.onlitest.it/docs/guide/<guida>/` |
 | Email | `mailto:scuole@onlitest.it` con oggetto «Usiamo Scrinium» e corpo da completare |
+| Errore, per email | `mailto:scuole@onlitest.it` con oggetto «Errore in Scrinium» e corpo da completare |
+| Errore, su GitHub | `https://github.com/onlitest/scrinium/issues/new/choose` |
+| Errore, spiegazione sul sito | `https://scrinium.onlitest.it/contatti/#errori`, solo dal menu «Help» |
 
-Corpo dell'email, righe separate da CRLF, senza alcun dato preso dall'app:
-«Buongiorno, nella nostra scuola usiamo Scrinium.», riga vuota, «Scuola:»,
-«Città:», «Suggerimenti:». Oggetto e corpo sono codificati con `%20` per gli
-spazi, mai `+`. L'email sarà sostituita da una pagina web quando ci sarà.
+Corpo delle email, righe separate da CRLF, senza alcun dato preso dall'app:
+
+- **uso:** «Buongiorno, nella nostra scuola usiamo Scrinium.», riga vuota,
+  «Scuola:», «Città:», «Suggerimenti:»;
+- **errore:** «Che cosa succede:», riga vuota, «Che cosa stavi facendo:», riga
+  vuota, «Windows, macOS o server d'istituto:», «Versione (è nella pagina
+  Informazioni):».
+
+Oggetto e corpo sono codificati con `%20` per gli
+spazi, mai `+`. L'email sull'uso sarà sostituita da una pagina web quando ci sarà.
 
 I siti si aprono in un'altra scheda, con `rel="noopener noreferrer"`; l'email non
 apre schede. Nell'app desktop, dove la webview non apre né siti né posta, il clic
@@ -111,7 +130,7 @@ chiama `main.Desktop.OpenLink(url)`, che usa il browser o la posta del sistema.
 
 `OpenLink` rifiuta ogni indirizzo che non sia in tabella: la pagina non può far
 aprire altro. Il controllo è `links.Allowed(url string) bool` in `internal/links`:
-vero solo per gli indirizzi `https` esatti, con le guide elencate
+vero solo per gli indirizzi `https` esatti che le pagine usano, con le guide elencate
 una per una, e per `mailto:scuole@onlitest.it`, da
 solo o seguito da `?` con soli parametri `subject` e `body`. Falso per altri
 schemi, altri domini, altri destinatari (anche in `cc`, `bcc` o `to`), maiuscole o
@@ -120,9 +139,11 @@ spazi aggiunti, caratteri di controllo e query malformate.
 ### Contratti web
 
 - `web/src/app/core/links.ts`: costanti `SOURCE_URL`, `SCHOOLS_URL`,
-  `CONTACT_MAILTO`, `GUIDES_URL`; `GUIDES`, oggetto guida → titolo con una riga
+  `CONTACT_MAILTO`, `ISSUE_URL`, `ISSUE_MAILTO`, `GUIDES_URL`; `GUIDES`, oggetto guida → titolo con una riga
   `'<guida>': '<titolo>'` per guida; tipo `GuideName`; `guideUrl(guide)`.
-- `internal/links`: `Guides() []string`, gli indirizzi delle guide; `GuidesHome`.
+- `internal/links`: `Guides() []string`, gli indirizzi delle guide; `GuidesHome`;
+  `Report`, la spiegazione sul sito, che `Allowed` rifiuta perché nessuna pagina la
+  usa.
   Un test confronta l'elenco con le guide di `core/links.ts`: se uno dei due cambia
   da solo, fallisce.
 - `web/src/app/shared/guide-link.component.ts`: `GuideLinkComponent`,
