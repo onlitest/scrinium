@@ -48,8 +48,16 @@ const LOGOUT = 'Esci e richiudi le chiavi';
 const ABOUT = 'Informazioni su Scrinium';
 const CARD = 'Conosci Onlitest APS?';
 const CARD_KEY = 'scrinium.onlitest-card-hidden';
+const REPORT_BY_EMAIL = 'Segnala per email';
+const REPORT_BY_EMAIL_TEXT =
+  'Scrivi a scrinium@onlitest.it da qualsiasi casella di posta, non serve un account. Il link apre il tuo programma di posta con un messaggio da completare.';
+const REPORT_ON_GITHUB = 'Segnala su GitHub';
+const REPORT_ON_GITHUB_TEXT =
+  'Serve un account gratuito e la segnalazione è pubblica: chiunque può leggerla e seguirne gli sviluppi.';
 const PAGE_TEXTS = [
   'Software libero, con licenza EUPL-1.2.',
+  'Se qualcosa non funziona, puoi dircelo in due modi.',
+  'Non scrivere nomi di studenti o docenti, pseudonimi né password, nemmeno nelle immagini.',
   'Scrinium è un progetto di Onlitest APS, associazione di docenti e studenti senza scopo di lucro. Con la piattaforma Onlitest le scuole creano, somministrano e correggono verifiche online, anche come prove comuni per più classi.',
   'Sapere chi usa il programma ci aiuta a decidere su che cosa lavorare nei prossimi sviluppi. Scrinium non ci comunica nulla da solo: se ti va, scrivici tu.',
   'Si apre il tuo programma di posta con un messaggio da completare. Non scrivere nomi di studenti né pseudonimi.',
@@ -60,13 +68,31 @@ const SCHOOL_PANEL = 'Scuola e anno scolastico';
 const PEOPLE_PANEL = 'Persone';
 const PANELS = [SCHOOL_PANEL, PEOPLE_PANEL, 'Iniziative IA', 'Ricerca pseudonimo'];
 const TEACHERS_LINK = 'Vai alla gestione degli utenti';
-const EMAIL_BODY = [
-  'Buongiorno, nella nostra scuola usiamo Scrinium.',
-  '',
-  'Scuola:',
-  'Città:',
-  'Suggerimenti:',
-].join('\r\n');
+interface Email {
+  subject: string;
+  body: string;
+}
+const USAGE_EMAIL: Email = {
+  subject: 'Usiamo Scrinium',
+  body: [
+    'Buongiorno, nella nostra scuola usiamo Scrinium.',
+    '',
+    'Scuola:',
+    'Città:',
+    'Suggerimenti:',
+  ].join('\r\n'),
+};
+const ERROR_EMAIL: Email = {
+  subject: 'Errore in Scrinium',
+  body: [
+    'Che cosa succede:',
+    '',
+    'Che cosa stavi facendo:',
+    '',
+    "Windows, macOS o server d'istituto:",
+    'Versione (è nella pagina Informazioni):',
+  ].join('\r\n'),
+};
 
 let server: ServerProcess | undefined;
 /** The computer of the principal; later the teacher uses it too. */
@@ -168,15 +194,20 @@ async function expectSite(site: Locator, url: string): Promise<void> {
 }
 
 /** The email to complete, with nothing taken from the app. */
-async function expectEmail(email: Locator): Promise<void> {
+async function expectEmail(
+  email: Locator,
+  expected: Email,
+  to = 'scuole@onlitest.it',
+): Promise<void> {
   const href = (await email.getAttribute('href')) ?? '';
   expect(href).not.toContain('+');
+  expect(href).not.toContain("'");
   const [address, query = ''] = href.split('?');
-  expect(address).toBe('mailto:scuole@onlitest.it');
+  expect(address).toBe(`mailto:${to}`);
   const parameters = query.split('&').map((p) => p.split('='));
   expect(
     Object.fromEntries(parameters.map(([name, value]) => [name, decodeURIComponent(value ?? '')])),
-  ).toEqual({ subject: 'Usiamo Scrinium', body: EMAIL_BODY });
+  ).toEqual(expected);
   expect(await email.getAttribute('target')).toBeNull();
 }
 
@@ -187,11 +218,29 @@ async function serverVersion(): Promise<string> {
   return version;
 }
 
+/** The two ways to report an error: a list, each link with its own sentence. */
+async function expectReportSection(page: Page): Promise<void> {
+  const byEmail = link(page, REPORT_BY_EMAIL);
+  const onGitHub = link(page, REPORT_ON_GITHUB);
+  await expectEmail(byEmail, ERROR_EMAIL, 'scrinium@onlitest.it');
+  await expectSite(onGitHub, 'https://github.com/onlitest/scrinium/issues/new/choose');
+  const ways = page
+    .getByRole('list')
+    .filter({ has: page.getByRole('link', { name: REPORT_BY_EMAIL, exact: true }) })
+    .getByRole('listitem');
+  await expect(ways).toHaveCount(2);
+  await expect(link(ways.nth(0), REPORT_BY_EMAIL)).toBeVisible();
+  await expect(ways.nth(0)).toContainText(REPORT_BY_EMAIL_TEXT);
+  await expect(link(ways.nth(1), REPORT_ON_GITHUB)).toBeVisible();
+  await expect(ways.nth(1)).toContainText(REPORT_ON_GITHUB_TEXT);
+}
+
 /** Everything the page says and links to, except the version. */
 async function expectAboutContent(page: Page): Promise<void> {
   await expect(page).toHaveTitle('Informazioni · Scrinium');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     'Il programma',
+    'Segnala un errore',
     'Chi lo sviluppa',
     'Facci sapere che usi Scrinium',
   ]);
@@ -199,7 +248,8 @@ async function expectAboutContent(page: Page): Promise<void> {
   await expectSite(link(page, "Guide all'uso"), 'https://scrinium.onlitest.it/docs/');
   await expectSite(link(page, 'Codice sorgente su GitHub'), 'https://github.com/onlitest/scrinium');
   await expectSite(link(page, 'Onlitest per le scuole'), 'https://www.onlitest.it/scuole/');
-  await expectEmail(link(page, 'Scrivi a scuole@onlitest.it'));
+  await expectEmail(link(page, 'Scrivi a scuole@onlitest.it'), USAGE_EMAIL);
+  await expectReportSection(page);
 }
 
 async function expectVersion(page: Page): Promise<void> {
@@ -216,7 +266,7 @@ async function expectCard(page: Page): Promise<void> {
   ).toBeVisible();
   await expect(card(page)).toContainText(CARD_TEXT);
   await expect(link(card(page), 'Scopri di più')).toHaveAttribute('href', /^\/informazioni$/);
-  await expectEmail(link(card(page), 'Facci sapere che usi Scrinium'));
+  await expectEmail(link(card(page), 'Facci sapere che usi Scrinium'), USAGE_EMAIL);
   await expect(button(card(page), 'Non mostrare più')).toBeVisible();
   await expectLastAfter(h1(page), card(page));
 }

@@ -22,6 +22,15 @@ const (
 	appEmail = email + "?subject=Usiamo%20Scrinium" +
 		"&body=Buongiorno%2C%20nella%20nostra%20scuola%20usiamo%20Scrinium.%0D%0A%0D%0A" +
 		"Scuola%3A%0D%0ACitt%C3%A0%3A%0D%0ASuggerimenti%3A"
+	issue = source + "/issues/new/choose"
+	// The email that reports an error: as above, with the apostrophe as %27,
+	// which encodeURIComponent would leave as it is.
+	issueAddress = "mailto:scrinium@onlitest.it"
+	issueEmail   = issueAddress + "?subject=Errore%20in%20Scrinium" +
+		"&body=Che%20cosa%20succede%3A%0D%0A%0D%0AChe%20cosa%20stavi%20facendo%3A%0D%0A%0D%0A" +
+		"Windows%2C%20macOS%20o%20server%20d%27istituto%3A%0D%0A" +
+		"Versione%20(%C3%A8%20nella%20pagina%20Informazioni)%3A"
+	report = "https://scrinium.onlitest.it/contatti/#errori"
 )
 
 // guideNames are the guides of the table in §2.4.
@@ -89,12 +98,25 @@ func TestGuidesMatchTheWebApp(t *testing.T) {
 	}
 }
 
+// The Help menu opens this address by itself: no page may ask for it.
+func TestReport(t *testing.T) {
+	if links.Report != report {
+		t.Errorf("Report = %q, want %q", links.Report, report)
+	}
+	if links.Allowed(links.Report) {
+		t.Errorf("Allowed(%q) = true, want false", links.Report)
+	}
+}
+
 func TestAllowed(t *testing.T) {
 	for name, url := range map[string]string{
 		"source code":                 source,
 		"Onlitest for schools":        schools,
 		"email address alone":         email,
 		"email of the app":            appEmail,
+		"error report on GitHub":      issue,
+		"error report by email":       issueEmail,
+		"address of the reports":      issueAddress,
 		"subject only":                email + "?subject=Usiamo%20Scrinium",
 		"body only":                   email + "?body=Buongiorno",
 		"body before subject":         email + "?body=Buongiorno&subject=Usiamo%20Scrinium",
@@ -152,6 +174,25 @@ func TestNotAllowed(t *testing.T) {
 		"two addresses":           source + " " + schools,
 		"address and an argument": source + " --option",
 
+		// Near the error report on GitHub.
+		"issues":                source + "/issues",
+		"new issue":             source + "/issues/new",
+		"new issue, slash":      source + "/issues/new/",
+		"report, slash":         issue + "/",
+		"report, query":         issue + "?title=x",
+		"report, empty query":   issue + "?",
+		"report, fragment":      issue + "#x",
+		"report, over http":     "http://github.com/onlitest/scrinium/issues/new/choose",
+		"report, other project": "https://github.com/onlitest/other/issues/new/choose",
+		"report, other owner":   "https://github.com/other/scrinium/issues/new/choose",
+		"report, longer path":   issue + "/x",
+		"report, capitals":      source + "/issues/new/Choose",
+		"report, space after":   issue + " ",
+
+		// Near the explanation on the website.
+		"contacts, no fragment": "https://scrinium.onlitest.it/contatti/",
+		"contacts, over http":   "http://scrinium.onlitest.it/contatti/#errori",
+
 		// Near the guides.
 		"guides over http":         "http://scrinium.onlitest.it/docs/",
 		"guides without slash":     "https://scrinium.onlitest.it/docs",
@@ -187,29 +228,30 @@ func TestNotAllowed(t *testing.T) {
 		"two guides":               guide + " " + guide,
 
 		// Added capitals, spaces and control characters.
-		"scheme in capitals":       "HTTPS://www.onlitest.it/scuole/",
-		"domain in capitals":       "https://www.Onlitest.it/scuole/",
-		"path in capitals":         "https://www.onlitest.it/Scuole/",
-		"space before":             " " + source,
-		"space after":              source + " ",
-		"line feed after":          source + "\n",
-		"CRLF after":               schools + "\r\n",
-		"tab inside":               "https://www.onlitest.it/\tscuole/",
-		"NUL after":                source + "\x00",
-		"DEL after":                source + "\x7f",
-		"mailto in capitals":       "MAILTO:scuole@onlitest.it",
-		"recipient in capitals":    "mailto:Scuole@onlitest.it",
-		"parameter in capitals":    email + "?SUBJECT=x",
-		"space before mailto":      " " + email,
-		"space before recipient":   "mailto: scuole@onlitest.it",
-		"space after recipient":    email + " ",
-		"line feed after email":    email + "\n",
-		"space in the subject":     email + "?subject=Usiamo Scrinium",
-		"CRLF in the body":         email + "?body=a\r\nb",
-		"NUL in the body":          email + "?body=a\x00b",
-		"space after the query":    appEmail + " ",
-		"line feed after a query":  appEmail + "\n",
-		"space before a parameter": email + "? subject=x",
+		"scheme in capitals":         "HTTPS://www.onlitest.it/scuole/",
+		"domain in capitals":         "https://www.Onlitest.it/scuole/",
+		"path in capitals":           "https://www.onlitest.it/Scuole/",
+		"space before":               " " + source,
+		"space after":                source + " ",
+		"line feed after":            source + "\n",
+		"CRLF after":                 schools + "\r\n",
+		"tab inside":                 "https://www.onlitest.it/\tscuole/",
+		"NUL after":                  source + "\x00",
+		"DEL after":                  source + "\x7f",
+		"mailto in capitals":         "MAILTO:scuole@onlitest.it",
+		"recipient in capitals":      "mailto:Scuole@onlitest.it",
+		"parameter in capitals":      email + "?SUBJECT=x",
+		"space before mailto":        " " + email,
+		"space before recipient":     "mailto: scuole@onlitest.it",
+		"space after recipient":      email + " ",
+		"line feed after email":      email + "\n",
+		"space in the subject":       email + "?subject=Usiamo Scrinium",
+		"CRLF in the body":           email + "?body=a\r\nb",
+		"NUL in the body":            email + "?body=a\x00b",
+		"space after the query":      appEmail + " ",
+		"line feed after a query":    appEmail + "\n",
+		"raw apostrophe in the body": strings.Replace(issueEmail, "%27", "'", 1),
+		"space before a parameter":   email + "? subject=x",
 
 		// Other recipients.
 		"other recipient":              "mailto:x@example.org",
@@ -226,6 +268,9 @@ func TestNotAllowed(t *testing.T) {
 		"to":                           email + "?to=x@example.org",
 		"cc after the subject":         email + "?subject=x&cc=x@example.org",
 		"bcc after the app's email":    appEmail + "&bcc=x@example.org",
+		"cc after the error report":    issueEmail + "&cc=x@example.org",
+		"both recipients":              issueAddress + ",scuole@onlitest.it",
+		"report, recipient suffix":     issueAddress + ".example.org?subject=x",
 		"to before the subject":        email + "?to=x@example.org&subject=x",
 		"cc in capitals":               email + "?CC=x@example.org",
 		"cc, encoded name":             email + "?%63c=x@example.org",

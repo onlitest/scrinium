@@ -24,6 +24,7 @@ func newMenu(openURL func(string) error) *application.Menu {
 	help := menu.AddSubmenu("Help")
 	for _, page := range []struct{ label, url string }{
 		{"Guide all'uso", links.GuidesHome},
+		{"Segnala un errore", links.Report},
 		{"Scrinium su GitHub", links.Source},
 	} {
 		help.Add(page.label).OnClick(func(*application.Context) {

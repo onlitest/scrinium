@@ -33,8 +33,9 @@ Per tutti gli utenti con la sessione aperta, anche se aspettano ancora le chiavi
    GitHub».
 2. **Segnala un errore.** «Se qualcosa non funziona, puoi dircelo in due modi.» Un
    elenco di due voci, ognuna con il link e una frase:
-   - «Segnala per email»: «Non serve un account. Si apre il tuo programma di posta
-     con un messaggio da completare.»
+   - «Segnala per email»: «Scrivi a scrinium@onlitest.it da qualsiasi casella di posta,
+     non serve un account. Il link apre il tuo programma di posta con un messaggio da
+     completare.» L'indirizzo è scritto per esteso per chi usa la posta dal browser.
    - «Segnala su GitHub»: «Serve un account gratuito e la segnalazione è pubblica:
      chiunque può leggerla e seguirne gli sviluppi.»
 
@@ -109,7 +110,7 @@ errore», che apre la spiegazione dei due modi sul sito, e «Scrinium su GitHub�
 | Guide all'uso | `https://scrinium.onlitest.it/docs/` |
 | Una guida di §2.4 | `https://scrinium.onlitest.it/docs/guide/<guida>/` |
 | Email | `mailto:scuole@onlitest.it` con oggetto «Usiamo Scrinium» e corpo da completare |
-| Errore, per email | `mailto:scuole@onlitest.it` con oggetto «Errore in Scrinium» e corpo da completare |
+| Errore, per email | `mailto:scrinium@onlitest.it` con oggetto «Errore in Scrinium» e corpo da completare |
 | Errore, su GitHub | `https://github.com/onlitest/scrinium/issues/new/choose` |
 | Errore, spiegazione sul sito | `https://scrinium.onlitest.it/contatti/#errori`, solo dal menu «Help» |
 
@@ -121,8 +122,8 @@ Corpo delle email, righe separate da CRLF, senza alcun dato preso dall'app:
   vuota, «Windows, macOS o server d'istituto:», «Versione (è nella pagina
   Informazioni):».
 
-Oggetto e corpo sono codificati con `%20` per gli
-spazi, mai `+`. L'email sull'uso sarà sostituita da una pagina web quando ci sarà.
+Oggetto e corpo sono codificati con `%20` per gli spazi, mai `+`, e `%27` per
+l'apostrofo. L'email sull'uso sarà sostituita da una pagina web quando ci sarà.
 
 I siti si aprono in un'altra scheda, con `rel="noopener noreferrer"`; l'email non
 apre schede. Nell'app desktop, dove la webview non apre né siti né posta, il clic
@@ -131,15 +132,16 @@ chiama `main.Desktop.OpenLink(url)`, che usa il browser o la posta del sistema.
 `OpenLink` rifiuta ogni indirizzo che non sia in tabella: la pagina non può far
 aprire altro. Il controllo è `links.Allowed(url string) bool` in `internal/links`:
 vero solo per gli indirizzi `https` esatti che le pagine usano, con le guide elencate
-una per una, e per `mailto:scuole@onlitest.it`, da
+una per una, e per `mailto:scuole@onlitest.it` e `mailto:scrinium@onlitest.it`, da
 solo o seguito da `?` con soli parametri `subject` e `body`. Falso per altri
 schemi, altri domini, altri destinatari (anche in `cc`, `bcc` o `to`), maiuscole o
-spazi aggiunti, caratteri di controllo e query malformate.
+spazi aggiunti, caratteri di controllo, apostrofi non codificati e query malformate.
 
 ### Contratti web
 
 - `web/src/app/core/links.ts`: costanti `SOURCE_URL`, `SCHOOLS_URL`,
-  `CONTACT_MAILTO`, `ISSUE_URL`, `ISSUE_MAILTO`, `GUIDES_URL`; `GUIDES`, oggetto guida → titolo con una riga
+  `CONTACT_MAILTO`, `ISSUE_URL`, `ISSUE_EMAIL`,
+  `ISSUE_MAILTO`, `GUIDES_URL`; `GUIDES`, oggetto guida → titolo con una riga
   `'<guida>': '<titolo>'` per guida; tipo `GuideName`; `guideUrl(guide)`.
 - `internal/links`: `Guides() []string`, gli indirizzi delle guide; `GuidesHome`;
   `Report`, la spiegazione sul sito, che `Allowed` rifiuta perché nessuna pagina la

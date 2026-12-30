@@ -14,10 +14,16 @@ const (
 	Source = "https://github.com/onlitest/scrinium"
 	// GuidesHome is the index of the guides.
 	GuidesHome = "https://scrinium.onlitest.it/docs/"
+	// Report explains on the site how to report an error. Only the menu of the
+	// desktop app opens it.
+	Report = "https://scrinium.onlitest.it/contatti/#errori"
 
 	schools = "https://www.onlitest.it/scuole/"
-	contact = "mailto:scuole@onlitest.it"
+	issue   = Source + "/issues/new/choose"
 )
+
+// contacts are the only recipients: who uses Scrinium, and errors.
+var contacts = []string{"mailto:scuole@onlitest.it", "mailto:scrinium@onlitest.it"}
 
 // guides are the guides opened by the pages, the same as in
 // web/src/app/core/links.ts.
@@ -39,11 +45,11 @@ func Guides() []string { return slices.Clone(guides) }
 // Allowed reports whether address is one of the known links: the exact web
 // pages, or an email to Onlitest with nothing but a subject and a body.
 func Allowed(address string) bool {
-	if slices.Contains([]string{Source, schools, contact, GuidesHome}, address) || slices.Contains(guides, address) {
+	if slices.Contains([]string{Source, issue, schools, GuidesHome}, address) || slices.Contains(guides, address) || slices.Contains(contacts, address) {
 		return true
 	}
-	query, ok := strings.CutPrefix(address, contact+"?")
-	return ok && onlySubjectAndBody(query)
+	recipient, query, ok := strings.Cut(address, "?")
+	return ok && slices.Contains(contacts, recipient) && onlySubjectAndBody(query)
 }
 
 func onlySubjectAndBody(query string) bool {

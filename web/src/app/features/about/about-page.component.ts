@@ -2,7 +2,15 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, map } from 'rxjs';
 import { HealthService } from '../../core/health.service';
-import { CONTACT_MAILTO, GUIDES_URL, SCHOOLS_URL, SOURCE_URL } from '../../core/links';
+import {
+  CONTACT_MAILTO,
+  GUIDES_URL,
+  ISSUE_EMAIL,
+  ISSUE_MAILTO,
+  ISSUE_URL,
+  SCHOOLS_URL,
+  SOURCE_URL,
+} from '../../core/links';
 import { ExternalLinkDirective } from '../../shared/external-link.directive';
 
 /** `/informazioni`: the program, who develops it and how to write to them (US-41). */
@@ -20,6 +28,29 @@ import { ExternalLinkDirective } from '../../shared/external-link.directive';
       <p>Software libero, con licenza EUPL-1.2.</p>
       <p><a appExternalLink [href]="guides">Guide all'uso</a></p>
       <p><a appExternalLink [href]="source">Codice sorgente su GitHub</a></p>
+    </section>
+    <section class="card" aria-labelledby="about-errors">
+      <h2 id="about-errors">Segnala un errore</h2>
+      <p>Se qualcosa non funziona, puoi dircelo in due modi.</p>
+      <ul>
+        <li>
+          <a appExternalLink [href]="issueEmail">Segnala per email</a>
+          <span>
+            Scrivi a {{ issueAddress }} da qualsiasi casella di posta, non serve un account. Il link
+            apre il tuo programma di posta con un messaggio da completare.
+          </span>
+        </li>
+        <li>
+          <a appExternalLink [href]="issue">Segnala su GitHub</a>
+          <span>
+            Serve un account gratuito e la segnalazione è pubblica: chiunque può leggerla e seguirne
+            gli sviluppi.
+          </span>
+        </li>
+      </ul>
+      <p class="hint">
+        Non scrivere nomi di studenti o docenti, pseudonimi né password, nemmeno nelle immagini.
+      </p>
     </section>
     <section class="card" aria-labelledby="about-developer">
       <h2 id="about-developer">Chi lo sviluppa</h2>
@@ -51,6 +82,12 @@ import { ExternalLinkDirective } from '../../shared/external-link.directive';
     .card > :last-child {
       margin-bottom: 0;
     }
+    li + li {
+      margin-top: 0.75rem;
+    }
+    li span {
+      display: block;
+    }
     .hint {
       color: var(--ink-soft);
     }
@@ -59,6 +96,9 @@ import { ExternalLinkDirective } from '../../shared/external-link.directive';
 export class AboutPageComponent {
   protected readonly guides = GUIDES_URL;
   protected readonly source = SOURCE_URL;
+  protected readonly issue = ISSUE_URL;
+  protected readonly issueAddress = ISSUE_EMAIL;
+  protected readonly issueEmail = ISSUE_MAILTO;
   protected readonly schools = SCHOOLS_URL;
   protected readonly contact = CONTACT_MAILTO;
 
