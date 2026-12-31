@@ -8,6 +8,7 @@ import { InitiativeNoticesComponent } from './initiative-notices.component';
 import { LockNoticesComponent } from './lock-notices.component';
 import { OnlitestCardComponent } from './onlitest-card.component';
 import { YearNoticesComponent } from './year-notices.component';
+import { UpdateNoticeComponent } from '../updates/update-notice.component';
 
 /** Dashboard: notices (principal only), school and year, shortcuts, who develops Scrinium. */
 @Component({
@@ -19,12 +20,14 @@ import { YearNoticesComponent } from './year-notices.component';
     InitiativeNoticesComponent,
     LockNoticesComponent,
     OnlitestCardComponent,
+    UpdateNoticeComponent,
     YearNoticesComponent,
   ],
   template: `
     <div>
       <h1>Dashboard</h1>
       @if (session.isPrincipal()) {
+        <app-update-notice />
         <app-lock-notices />
         <app-year-notices />
         <app-backup-notices />

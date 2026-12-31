@@ -19,6 +19,7 @@ export const backupDir = (): string => path.join(e2eDir(), 'copie-di-sicurezza')
 /**
  * No test contacts the Internet: without calendars and explorers the anchoring
  * is not available. 14-register sets those of helpers/ots.ts, on 127.0.0.1.
+ * Nor is the check for new versions: 21-updates sets the site of helpers/updates.ts.
  */
 export function serverEnv(port: number, dataDir: string): Record<string, string> {
   return {
@@ -30,6 +31,7 @@ export function serverEnv(port: number, dataDir: string): Record<string, string>
     SCRINIUM_ARGON2_ITERATIONS: '1',
     SCRINIUM_OTS_CALENDARS: 'off',
     SCRINIUM_BITCOIN_EXPLORERS: 'off',
+    SCRINIUM_UPDATES_URL: 'off',
   };
 }
 

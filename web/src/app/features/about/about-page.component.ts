@@ -11,13 +11,15 @@ import {
   SOURCE_URL,
   USAGE_URL,
 } from '../../core/links';
+import { SessionService } from '../../core/session/session.service';
 import { ExternalLinkDirective } from '../../shared/external-link.directive';
+import { UpdateSettingsComponent } from '../updates/update-settings.component';
 
 /** `/informazioni`: the program, who develops it and how to write to them (US-41). */
 @Component({
   selector: 'app-about-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ExternalLinkDirective],
+  imports: [ExternalLinkDirective, UpdateSettingsComponent],
   template: `
     <h1>Informazioni su Scrinium</h1>
     <section class="card" aria-labelledby="about-program">
@@ -29,6 +31,9 @@ import { ExternalLinkDirective } from '../../shared/external-link.directive';
       <p><a appExternalLink [href]="guides">Guide all'uso</a></p>
       <p><a appExternalLink [href]="source">Codice sorgente su GitHub</a></p>
     </section>
+    @if (session.isPrincipal()) {
+      <app-update-settings />
+    }
     <section class="card" aria-labelledby="about-errors">
       <h2 id="about-errors">Segnala un errore</h2>
       <p>Se qualcosa non funziona, puoi dircelo in due modi.</p>
@@ -97,6 +102,7 @@ import { ExternalLinkDirective } from '../../shared/external-link.directive';
   `,
 })
 export class AboutPageComponent {
+  protected readonly session = inject(SessionService);
   protected readonly guides = GUIDES_URL;
   protected readonly source = SOURCE_URL;
   protected readonly issue = ISSUE_URL;

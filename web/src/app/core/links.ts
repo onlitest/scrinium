@@ -13,6 +13,10 @@ export const USAGE_URL = 'https://scrinium.onlitest.it/usiamo-scrinium/';
 /** Index of the guides on the site. */
 export const GUIDES_URL = 'https://scrinium.onlitest.it/docs/';
 
+/** Where a new version is downloaded, and what changed in each one. */
+export const DOWNLOAD_URL = 'https://scrinium.onlitest.it/scarica/';
+export const RELEASES_URL = `${GUIDES_URL}riferimento/versioni/`;
+
 /** The guides the pages link to, with their titles. */
 export const GUIDES = {
   'primo-anno': 'Primo anno',

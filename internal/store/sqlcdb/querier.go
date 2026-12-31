@@ -130,6 +130,7 @@ type Querier interface {
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (UserSession, error)
 	GetStudent(ctx context.Context, arg GetStudentParams) (Student, error)
 	GetStudentByLookup(ctx context.Context, arg GetStudentByLookupParams) (Student, error)
+	GetUpdateState(ctx context.Context) (UpdateState, error)
 	// The grant that counts for access: one left without a key by a reactivation
 	// (docs/specs/fetta-6.md, 4.3) does not. Closed initiatives have no keys.
 	GetUsableGrant(ctx context.Context, arg GetUsableGrantParams) (GetUsableGrantRow, error)
@@ -264,6 +265,7 @@ type Querier interface {
 	ReviewTeacherGrants(ctx context.Context, arg ReviewTeacherGrantsParams) (int64, error)
 	RevokeCredential(ctx context.Context, arg RevokeCredentialParams) error
 	RevokeUser(ctx context.Context, arg RevokeUserParams) (int64, error)
+	SaveUpdateFeed(ctx context.Context, arg SaveUpdateFeedParams) error
 	SetActivationTOTP(ctx context.Context, arg SetActivationTOTPParams) error
 	SetAnchoringEnabled(ctx context.Context, enabled bool) error
 	SetAnchoringError(ctx context.Context, lastErrorAt sql.NullInt64) error
@@ -281,6 +283,8 @@ type Querier interface {
 	SetRecoverySheet(ctx context.Context, arg SetRecoverySheetParams) error
 	SetRecoveryVerified(ctx context.Context, id string) error
 	SetSheetDestroyed(ctx context.Context, arg SetSheetDestroyedParams) error
+	SetUpdateError(ctx context.Context, lastErrorAt sql.NullInt64) error
+	SetUpdatesEnabled(ctx context.Context, enabled bool) error
 	SetYearRegistryRecovery(ctx context.Context, arg SetYearRegistryRecoveryParams) error
 	ShredSchoolYear(ctx context.Context, arg ShredSchoolYearParams) error
 	// Back to invited: name, username, OIDC identity and first activation stay.

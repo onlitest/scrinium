@@ -1,11 +1,13 @@
 // Spec: docs/specs/informazioni.md §2.4 and §3.
 import {
+  DOWNLOAD_URL,
   GUIDES,
   GUIDES_URL,
   type GuideName,
   guideUrl,
   ISSUE_MAILTO,
   ISSUE_URL,
+  RELEASES_URL,
   SCHOOLS_URL,
   SOURCE_URL,
   USAGE_URL,
@@ -57,6 +59,11 @@ describe('links', () => {
 
   it('has the exact address of the form for the schools, without parameters', () => {
     expect(USAGE_URL).toBe('https://scrinium.onlitest.it/usiamo-scrinium/');
+  });
+
+  it('has the exact addresses of the new version and of all the versions, without parameters', () => {
+    expect(DOWNLOAD_URL).toBe('https://scrinium.onlitest.it/scarica/');
+    expect(RELEASES_URL).toBe('https://scrinium.onlitest.it/docs/riferimento/versioni/');
   });
 
   describe('ISSUE_MAILTO', () => {

@@ -32,12 +32,15 @@ uses `127.0.0.1:18790`, and `18792` for an empty server that receives a backup;
 `16` uses `127.0.0.1:18791`, `17` uses `127.0.0.1:18793`, `18` uses
 `127.0.0.1:18794` and `19` uses `127.0.0.1:18795`. The files `20-`, which check
 several pages at once, use `127.0.0.1:18796` (`leave-sheet`), `18797` (`guides`)
-and `18798` (`tables`).
+and `18798` (`tables`). `21` uses `127.0.0.1:18799` and starts its server again on the
+same data.
 
 No test contacts the Internet. Every server runs with `SCRINIUM_OTS_CALENDARS=off`
 and `SCRINIUM_BITCOIN_EXPLORERS=off` (`serverEnv` in `helpers/server.ts`), so the
 anchoring is not available; `14` points them to a fake calendar and a fake block
 explorer that it starts on a free port of `127.0.0.1`, and `15` does the same.
+`SCRINIUM_UPDATES_URL=off` turns off the check for new versions in the same way; `21`
+points it to a fake website on a free port of `127.0.0.1`.
 
 Groups that need no other file can run side by side, each with its own port and
 output directory:
@@ -73,6 +76,7 @@ SCRINIUM_E2E_PORT=18775 npx playwright test -c e2e/playwright.config.ts --output
 | `20-leave-sheet.spec.ts`           | Question before leaving a recovery sheet not verified yet, in the first run, on `/backup` and on `/anno`: menu, back, logout and closing the tab; staying, leaving, after the check, with the session over (slice 4 §8.1)                                                                                                                                                                                                                      |
 | `20-guides.spec.ts`                | Links to the guides beside the title of the main pages: names, fixed addresses, not printed, never opened (informazioni §2.4)                                                                                                                                                                                                                                                                                                                  |
 | `20-tables.spec.ts`                | Column names on screen while a long table scrolls, students and register, wide and narrow window (docs/13-stile.md)                                                                                                                                                                                                                                                                                                                            |
+| `21-updates.spec.ts`               | New versions and notices from a fake website: dialog after the login, texts shown as text, when it comes back, notice on the dashboard, «Aggiornamenti» in «Informazioni» with check, failure and switch, a teacher and a second principal, labels in the register, the request that leaves, an installation without an address, small windows, axe (US-43)                                                                                    |
 | `helpers/totp.ts`                  | RFC 6238 TOTP (SHA-1, 6 digits, 30 s) and a helper that waits for an unused window                                                                                                                                                                                                                                                                                                                                                             |
 | `helpers/app.ts`                   | Synthetic principal, shared state, login/unlock helpers                                                                                                                                                                                                                                                                                                                                                                                        |
 | `helpers/account.ts`               | `/account`, reactivation dialog, activation with a fixed user name, grants without a key                                                                                                                                                                                                                                                                                                                                                       |
@@ -85,6 +89,7 @@ SCRINIUM_E2E_PORT=18775 npx playwright test -c e2e/playwright.config.ts --output
 | `helpers/required.ts`              | Required fields: the line about the asterisk, `aria-required`, the mark on the label                                                                                                                                                                                                                                                                                                                                                           |
 | `helpers/register.ts`              | «Registro»: tabs, tables, filters, texts of the spec                                                                                                                                                                                                                                                                                                                                                                                           |
 | `helpers/ots.ts`                   | Fake OpenTimestamps calendar and fake block explorer, reader of the `.ots` proofs                                                                                                                                                                                                                                                                                                                                                              |
+| `helpers/updates.ts`               | Fake website with `updates.json`, texts of the notices of a new version                                                                                                                                                                                                                                                                                                                                                                        |
 | `helpers/zip.ts`                   | Minimal `.zip` reader for the downloaded proofs                                                                                                                                                                                                                                                                                                                                                                                                |
 | `helpers/recovery.ts`              | Words of the recovery sheet, word entry fields, TOTP secret of the second factor step                                                                                                                                                                                                                                                                                                                                                          |
 | `helpers/server.ts`                | Environment of the server, backup folder, start and stop of the other servers, also on existing data or with other variables                                                                                                                                                                                                                                                                                                                   |
@@ -110,7 +115,7 @@ replaces them with those of the new sheet. `08` and `09` need the files before
 them; `07` also leaves there the pseudonym that `08` looks up. `09` must stay the
 **last** file on the shared server: it changes the password and the second
 factor of the principal, then revokes the account, so `loginAsPrincipal` no
-longer works after it. `10`–`19` need no other file and can run
+longer works after it. `10`–`19` and `21` need no other file and can run
 on their own.
 
 All data is synthetic.

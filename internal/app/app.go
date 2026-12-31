@@ -41,6 +41,7 @@ import (
 	"github.com/onlitest/scrinium/internal/school"
 	"github.com/onlitest/scrinium/internal/store"
 	"github.com/onlitest/scrinium/internal/students"
+	"github.com/onlitest/scrinium/internal/updates"
 	"github.com/onlitest/scrinium/internal/users"
 	"github.com/onlitest/scrinium/internal/web"
 	"github.com/onlitest/scrinium/internal/years"
@@ -98,7 +99,7 @@ func (a *App) wire(ctx context.Context, cfg config.Config, st *store.Store, ks k
 	})
 	backupSvc := backup.New(backup.Deps{
 		Store: st, Audit: auditLog, Clock: clk, Keystore: ks, Folder: cfg.BackupDir, Managed: cfg.BackupFolderManaged(),
-		WorkDir: filepath.Join(cfg.DataDir, "backup-work"), AppVersion: Version,
+		WorkDir: filepath.Join(cfg.DataDir, "backup-work"), AppVersion: cfg.Version,
 	})
 	restoreSvc, err := restore.New(restore.Deps{
 		Store: st, Clock: clk, KeystoreKind: cfg.Keystore, Dir: filepath.Join(cfg.DataDir, "restore"),
@@ -115,6 +116,7 @@ func (a *App) wire(ctx context.Context, cfg config.Config, st *store.Store, ks k
 	})
 	integritySvc := integrity.New(integrity.Deps{Store: st, Audit: auditLog, Clock: clk, Anchoring: anchoringSvc, Client: otsClient})
 	registerSvc := register.New(st, auditLog, clk)
+	updateSvc := updates.New(updates.Deps{Store: st, Audit: auditLog, Clock: clk, URL: cfg.UpdatesURL, Version: cfg.Version})
 	lifecycleSvc := lifecycle.New(lifecycle.Deps{
 		Store: st, Audit: auditLog, Clock: clk, Keystore: ks, Backups: backupSvc, Anchors: anchoringSvc,
 	})
@@ -158,10 +160,10 @@ func (a *App) wire(ctx context.Context, cfg config.Config, st *store.Store, ks k
 	var router chi.Router
 	complianceSvc := compliance.New(compliance.Deps{
 		Store: st, Audit: auditLog, Clock: clk, Anchoring: anchoringSvc, Router: func() chi.Routes { return router },
-		Version: Version, Desktop: cfg.Mode == config.ModeDesktop, ExternalIdP: !embedded,
+		Version: cfg.Version, Desktop: cfg.Mode == config.ModeDesktop, ExternalIdP: !embedded,
 	})
 	router = httpapi.NewRouter(httpapi.Deps{
-		DB: st, Static: web.FS(), Version: Version,
+		DB: st, Static: web.FS(), Version: cfg.Version,
 		Routes: func(r chi.Router) {
 			authSvc.Routes(r)
 			if provider != nil {
@@ -185,6 +187,7 @@ func (a *App) wire(ctx context.Context, cfg config.Config, st *store.Store, ks k
 				register.NewHandler(registerSvc).Routes(r)
 				integrity.NewHandler(integritySvc).Routes(r)
 				anchoring.NewHandler(anchoringSvc).Routes(r)
+				updates.NewHandler(updateSvc).Routes(r)
 				backup.NewHandler(backupSvc).Routes(r)
 				recoveryHandler.SheetRoutes(r)
 				r.Group(func(r chi.Router) {
@@ -203,5 +206,5 @@ func (a *App) wire(ctx context.Context, cfg config.Config, st *store.Store, ks k
 		},
 	})
 	transport.SetHandler(router)
-	return &runtime{store: st, router: router, backups: backupSvc, closings: lifecycleSvc, anchors: anchoringSvc, restores: restoreSvc}, nil
+	return &runtime{store: st, router: router, backups: backupSvc, closings: lifecycleSvc, anchors: anchoringSvc, updates: updateSvc, restores: restoreSvc}, nil
 }

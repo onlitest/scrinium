@@ -25,3 +25,4 @@ export * from './deletion-reports.api';
 export * from './school.api';
 export * from './register.api';
 export * from './integrity.api';
+export * from './updates.api';

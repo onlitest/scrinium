@@ -42,6 +42,8 @@ versione e la usa come testo della release.
   password già scelte continuano a funzionare.
 - Conferma prima di uscire dalla pagina, o di chiudere l'app, con un foglio di
   recupero non ancora verificato.
+- Avviso quando esce una nuova versione, con le novità e il link per scaricarla. Si
+  disattiva da «Informazioni»; Scrinium non invia la versione in uso né altri dati.
 - I nomi delle colonne restano visibili mentre si scorre una tabella.
 - La pagina «Informazioni» dice che Scrinium è sviluppato con l'aiuto
   dell'intelligenza artificiale e rivisto da persone.

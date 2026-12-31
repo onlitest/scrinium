@@ -55,6 +55,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   recovery: "Recupero dell'accesso",
   setup: 'Primo avvio',
   anchoring: 'Ancoraggio',
+  updates: 'Aggiornamenti',
   integrity_report: 'Report di integrità',
   technical_sheet: 'Scheda tecnica',
   // Written by an earlier version.
@@ -122,6 +123,8 @@ const ACTION_LABELS: Record<string, string> = {
   'setup.notice_acknowledged': 'Avviso del primo avvio confermato',
   'anchoring.enabled': 'Ancoraggio attivato',
   'anchoring.disabled': 'Ancoraggio disattivato',
+  'updates.enabled': 'Avvisi di nuova versione attivati',
+  'updates.disabled': 'Avvisi di nuova versione disattivati',
   'integrity_report.created': 'Report di integrità creato',
   'technical_sheet.created': 'Scheda tecnica scaricata',
   'compliance_kit.created': 'Kit di conformità scaricato',

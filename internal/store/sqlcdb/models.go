@@ -302,6 +302,14 @@ type Student struct {
 	UpdatedAt        int64
 }
 
+type UpdateState struct {
+	ID          int64
+	Enabled     bool
+	CheckedAt   sql.NullInt64
+	LastErrorAt sql.NullInt64
+	Feed        sql.NullString
+}
+
 type UserRegistryKey struct {
 	UserID     string
 	SchoolID   string

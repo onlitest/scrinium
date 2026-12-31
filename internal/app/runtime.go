@@ -18,6 +18,7 @@ import (
 	"github.com/onlitest/scrinium/internal/lifecycle"
 	"github.com/onlitest/scrinium/internal/restore"
 	"github.com/onlitest/scrinium/internal/store"
+	"github.com/onlitest/scrinium/internal/updates"
 )
 
 // backupInterval is how often the automatic backup checks whether today's is
@@ -31,6 +32,10 @@ const closingInterval = time.Hour
 // anchoringInterval is how often today's anchor, the queue and the pending
 // proofs are tried again.
 const anchoringInterval = time.Hour
+
+// updatesInterval is how often the application checks whether it is time to
+// look for a new version.
+const updatesInterval = time.Hour
 
 // swapTimeout is how long a restore waits for the requests in progress.
 const swapTimeout = 30 * time.Second
@@ -57,6 +62,7 @@ type runtime struct {
 	backups  *backup.Service
 	closings *lifecycle.Service
 	anchors  *anchoring.Service
+	updates  *updates.Service
 	restores *restore.Service
 	stop     func() // stops the background work and closes the database
 }
@@ -67,6 +73,9 @@ type runtime struct {
 func New(ctx context.Context, cfg config.Config) (*App, error) {
 	if err := cfg.ApplyDefaults(); err != nil {
 		return nil, err
+	}
+	if cfg.Version == "" {
+		cfg.Version = Version
 	}
 	a := &App{Config: cfg, gate: newGate(), keystores: map[string]keystore.Keystore{}}
 	a.Handler = a.gate
@@ -117,6 +126,7 @@ func (a *App) open(ctx context.Context) error {
 	tasks.Go(func() { rt.backups.Run(background, backupInterval) })
 	tasks.Go(func() { rt.closings.Run(background, closingInterval) })
 	tasks.Go(func() { rt.anchors.Run(background, anchoringInterval) })
+	tasks.Go(func() { rt.updates.Run(background, updatesInterval) })
 	rt.stop = sync.OnceFunc(func() {
 		cancel()
 		tasks.Wait()

@@ -49,6 +49,9 @@ var (
 	DefaultBitcoinExplorers = []string{"https://blockstream.info/api", "https://mempool.space/api"}
 )
 
+// DefaultUpdatesURL is the list of the versions on the site of Scrinium.
+const DefaultUpdatesURL = "https://scrinium.onlitest.it/updates.json"
+
 // Config holds the startup parameters.
 type Config struct {
 	Mode Mode
@@ -89,6 +92,12 @@ type Config struct {
 	// BitcoinExplorers give the block headers to verify the proofs with.
 	BitcoinExplorers []string
 
+	// UpdatesURL is the file with the versions of Scrinium; empty means that
+	// the application never looks for a newer one.
+	UpdatesURL string
+	// Version in use; empty means the one of the build.
+	Version string
+
 	// OIDCIssuer is the issuer of an external OpenID Provider; empty means the
 	// embedded provider.
 	OIDCIssuer string
@@ -118,8 +127,13 @@ func Load(mode Mode) (Config, error) {
 		OTSCalendars:     envList("SCRINIUM_OTS_CALENDARS", DefaultOTSCalendars),
 		BitcoinExplorers: envList("SCRINIUM_BITCOIN_EXPLORERS", DefaultBitcoinExplorers),
 
+		UpdatesURL: env("SCRINIUM_UPDATES_URL", DefaultUpdatesURL),
+
 		OIDCClientID:     env("SCRINIUM_OIDC_CLIENT_ID", "scrinium"),
 		OIDCClientSecret: os.Getenv("SCRINIUM_OIDC_CLIENT_SECRET"),
+	}
+	if c.UpdatesURL == "off" {
+		c.UpdatesURL = ""
 	}
 	var err error
 	if c.Argon2MemoryKiB, err = envInt("SCRINIUM_ARGON2_MEMORY_KIB", 65536); err != nil {
@@ -167,16 +181,18 @@ func (c *Config) ApplyDefaults() error {
 		c.PublicURL = "http://" + c.Addr
 	}
 	c.PublicURL = strings.TrimRight(c.PublicURL, "/")
-	u, err := url.Parse(c.PublicURL)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+	if !isWebURL(c.PublicURL) {
 		return fmt.Errorf("config: invalid SCRINIUM_PUBLIC_URL %q", c.PublicURL)
 	}
 	for _, servers := range [][]string{c.OTSCalendars, c.BitcoinExplorers} {
 		for _, s := range servers {
-			if u, err := url.Parse(s); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			if !isWebURL(s) {
 				return fmt.Errorf("config: invalid anchoring server %q", s)
 			}
 		}
+	}
+	if c.UpdatesURL != "" && !isWebURL(c.UpdatesURL) {
+		return fmt.Errorf("config: invalid SCRINIUM_UPDATES_URL %q", c.UpdatesURL)
 	}
 	// An empty Keystore stays empty: see the field's comment.
 	switch c.Keystore {
@@ -209,6 +225,11 @@ func (c *Config) ApplyDefaults() error {
 		c.OIDCMFAAMR = append([]string(nil), DefaultMFAAMR...)
 	}
 	return nil
+}
+
+func isWebURL(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }
 
 // BackupFolderManaged reports whether the installation, not the interface,

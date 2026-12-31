@@ -20,6 +20,9 @@ const (
 	email   = "mailto:scrinium@onlitest.it"
 	issue   = source + "/issues/new/choose"
 	usage   = "https://scrinium.onlitest.it/usiamo-scrinium/"
+	// The new version and the list of all of them (aggiornamenti.md §6.1).
+	download = "https://scrinium.onlitest.it/scarica/"
+	releases = "https://scrinium.onlitest.it/docs/riferimento/versioni/"
 	// The email that reports an error: encoded as encodeURIComponent does, lines
 	// separated by CRLF, but with the apostrophe as %27.
 	issueEmail = email + "?subject=Errore%20in%20Scrinium" +
@@ -110,6 +113,8 @@ func TestAllowed(t *testing.T) {
 		"Onlitest for schools":        schools,
 		"email address alone":         email,
 		"form for the schools":        usage,
+		"download":                    download,
+		"list of the versions":        releases,
 		"error report on GitHub":      issue,
 		"error report by email":       issueEmail,
 		"subject only":                email + "?subject=Errore%20in%20Scrinium",
@@ -198,6 +203,31 @@ func TestNotAllowed(t *testing.T) {
 		"form, www":           "https://www.onlitest.it/usiamo-scrinium/",
 		"form, www subdomain": "https://www.scrinium.onlitest.it/usiamo-scrinium/",
 		"form, space after":   usage + " ",
+
+		// Near the download and the list of the versions.
+		"download, over http":      "http://scrinium.onlitest.it/scarica/",
+		"download, no slash":       strings.TrimSuffix(download, "/"),
+		"download, query":          download + "?versione=0.1.0",
+		"download, empty query":    download + "?",
+		"download, fragment":       download + "#windows",
+		"download, a file":         download + "scrinium.exe",
+		"download, other site":     "https://www.onlitest.it/scarica/",
+		"download, domain prefix":  "https://scrinium.onlitest.it.example.org/scarica/",
+		"download, user info":      "https://scrinium.onlitest.it@example.org/scarica/",
+		"download, port":           "https://scrinium.onlitest.it:443/scarica/",
+		"download, capitals":       "https://scrinium.onlitest.it/Scarica/",
+		"download, space after":    download + " ",
+		"download, goes up":        download + "../",
+		"the file of the versions": "https://scrinium.onlitest.it/updates.json",
+		"versions, over http":      "http://scrinium.onlitest.it/docs/riferimento/versioni/",
+		"versions, no slash":       strings.TrimSuffix(releases, "/"),
+		"versions, query":          releases + "?da=0.1.0",
+		"versions, fragment":       releases + "#0.2.0",
+		"versions, longer path":    releases + "0.2.0/",
+		"versions, folder":         guides + "riferimento/",
+		"versions, as a guide":     guides + "guide/versioni/",
+		"versions, line feed":      releases + "\n",
+		"releases on GitHub":       source + "/releases",
 
 		// Near the guides.
 		"guides over http":         "http://scrinium.onlitest.it/docs/",

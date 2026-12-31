@@ -18,10 +18,12 @@ const (
 	// desktop app opens it.
 	Report = "https://scrinium.onlitest.it/contatti/#errori"
 
-	schools = "https://www.onlitest.it/scuole/"
-	issue   = Source + "/issues/new/choose"
-	usage   = "https://scrinium.onlitest.it/usiamo-scrinium/"
-	contact = "mailto:scrinium@onlitest.it"
+	schools  = "https://www.onlitest.it/scuole/"
+	issue    = Source + "/issues/new/choose"
+	usage    = "https://scrinium.onlitest.it/usiamo-scrinium/"
+	download = "https://scrinium.onlitest.it/scarica/"
+	releases = GuidesHome + "riferimento/versioni/"
+	contact  = "mailto:scrinium@onlitest.it"
 )
 
 // guides are the guides opened by the pages, the same as in
@@ -44,7 +46,7 @@ func Guides() []string { return slices.Clone(guides) }
 // Allowed reports whether address is one of the known links: the exact web
 // pages, or an email to Onlitest with nothing but a subject and a body.
 func Allowed(address string) bool {
-	if slices.Contains([]string{Source, issue, schools, usage, contact, GuidesHome}, address) || slices.Contains(guides, address) {
+	if slices.Contains([]string{Source, issue, schools, usage, download, releases, contact, GuidesHome}, address) || slices.Contains(guides, address) {
 		return true
 	}
 	query, ok := strings.CutPrefix(address, contact+"?")

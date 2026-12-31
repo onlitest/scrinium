@@ -45,8 +45,9 @@ La richiesta non parte se:
 - `changes`: gruppi di novità, in testo semplice. `title` può essere vuoto.
 - `notices`: comunicazioni su versioni precise, anche senza una versione nuova.
   `severity`: `info`, `warning` o `critical`; un valore sconosciuto vale `info`.
-  `affected`: `from` compreso, `before` escluso; ognuno dei due può mancare. Senza
-  `affected` l'avviso vale per tutte. Per ora il sito pubblica un elenco vuoto.
+  `affected`: `from` compreso, `before` escluso; ognuno dei due può mancare e può essere
+  anche una versione di prova (`0.2.0-rc.1`). Senza `affected` l'avviso vale per
+  tutte. Per ora il sito pubblica un elenco vuoto.
 - Testi semplici, mostrati così come sono: niente HTML, Markdown o link.
 
 L'app ignora i campi che non conosce. Rifiuta **tutto** il file, e conserva quello di

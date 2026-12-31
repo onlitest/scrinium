@@ -223,10 +223,12 @@ async function expectReportSection(page: Page): Promise<void> {
 }
 
 /** Everything the page says and links to, except the version. */
-async function expectAboutContent(page: Page): Promise<void> {
+async function expectAboutContent(page: Page, who: StaffAccount): Promise<void> {
   await expect(page).toHaveTitle('Informazioni · Scrinium');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     'Il programma',
+    // Only for the principal: 21-updates.
+    ...(who === DS ? ['Aggiornamenti'] : []),
     'Segnala un errore',
     'Chi lo sviluppa',
     'Facci sapere che usi Scrinium',
@@ -391,7 +393,7 @@ test('the signature closes the side bar, on one line', async () => {
 test('the principal reads who develops the program and its version', async () => {
   await signature(ds).click();
   await expectAboutPage(ds);
-  await expectAboutContent(ds);
+  await expectAboutContent(ds, DS);
   await expectVersion(ds);
 });
 
@@ -435,7 +437,7 @@ test('without the answer of the server only the version is missing', async () =>
     const failed = ds.waitForResponse((r) => health(new URL(r.url())));
     await loadAboutPage(ds, DS);
     expect((await failed).status()).toBe(503);
-    await expectAboutContent(ds);
+    await expectAboutContent(ds, DS);
     await expect(ds.getByText(/Versione/)).toHaveCount(0);
   } finally {
     await ds.unroute(health);
@@ -455,7 +457,7 @@ test('a teacher reads the page, also while waiting for the keys', async () => {
   await expect(waiting).toBeVisible();
 
   await loadAboutPage(teacher, TEACHER);
-  await expectAboutContent(teacher);
+  await expectAboutContent(teacher, TEACHER);
   await expectVersion(teacher);
 
   // The list is read again after the activation.
@@ -473,7 +475,7 @@ test('a teacher reads the page, also while waiting for the keys', async () => {
   await expectShell(teacher);
   await signature(teacher).click();
   await expectAboutPage(teacher);
-  await expectAboutContent(teacher);
+  await expectAboutContent(teacher, TEACHER);
   await expectVersion(teacher);
 });
 
