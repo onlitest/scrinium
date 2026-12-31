@@ -171,7 +171,7 @@ Regole valide per tutte le storie:
 - [ ] Per gli account revocati o scaduti si scarica un file che li sospende.
 - [ ] La guida alla console della piattaforma sta sul sito, non nel programma.
 
-> US-42: manca la prova su una console Google vera. Vedi la [specifica](specs/modelli-iniziativa.md).
+> US-42: provata su una console Google vera. Vedi la [specifica](specs/modelli-iniziativa.md).
 
 > Fetta 2: US-16, US-18 e US-19 sono implementate, solo per il DS. Il
 > controllo delle scadenze gira all'avvio e all'inizio di ogni richiesta su

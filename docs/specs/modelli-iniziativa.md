@@ -1,7 +1,7 @@
 # Specifica · Iniziative da modello
 
-**Stato: implementata, tranne la guida sul sito (§7) e le prove su una console Google
-vera (§11).** Un modello precompila l'iniziativa per una
+**Stato: implementata e provata su una console Google vera (§11), tranne la guida sul
+sito (§7).** Un modello precompila l'iniziativa per una
 piattaforma diffusa e produce il file nel formato che quella piattaforma accetta
 (US-42). Il primo è Google Workspace, per Gemini e Gemini Notebook (prima
 NotebookLM). Valgono le regole della [fetta 2](fetta-2.md), tranne dove è scritto
@@ -324,14 +324,19 @@ Dalla specifica, senza leggere il codice. Oltre ai casi normali:
   con i soli nuovi, revoca e sospensione, avviso alla chiusura, tagliando; axe sul
   modulo.
 
-## 11. Da verificare prima del rilascio
+## 11. Prova su Google
 
-Con account finti su una console Google vera:
+**Superata il 31 dicembre 2026** con tre account finti su una console Google vera e file
+composti dal codice dell'app:
 
-1. caricamento di un file con le colonne facoltative vuote;
-2. accenti nel cognome, con il BOM;
-3. sospensione con password `****`;
-4. che cosa chiede Google al primo accesso e se i due indirizzi di §5 sono giusti.
+1. il file con le colonne facoltative vuote si carica;
+2. gli accenti nel cognome, con il BOM, si leggono bene;
+3. la sospensione con password `****` funziona;
+4. gli account aprono i due indirizzi di §5. Al primo accesso Google si comporta allo
+   stesso modo con e senza mail di recupero, quindi il campo è stato tolto (§4.1).
+
+Non provati: l'accesso da dispositivi o luoghi insoliti e un nuovo caricamento di tutti
+gli account, che secondo Google reimposta la password iniziale (§6.1).
 
 ## 12. Ordine di lavoro
 
