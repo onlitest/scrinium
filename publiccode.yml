@@ -6,6 +6,8 @@ name: Scrinium
 url: "https://github.com/onlitest/scrinium.git"
 landingURL: "https://github.com/onlitest/scrinium"
 logo: web/public/brand/mark-small.svg
+releaseDate: "2026-12-31"
+softwareVersion: "0.1.0"
 platforms:
   - windows
   - mac

@@ -9,6 +9,8 @@ versione e la usa come testo della release.
 
 ## [Non rilasciato]
 
+## [0.1.0] - 2026-12-31
+
 ### Aggiunto
 - App per Windows e macOS su un solo computer, oppure server d'istituto con
   Docker. Senza servizi cloud.
