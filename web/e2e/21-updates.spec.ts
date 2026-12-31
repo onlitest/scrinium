@@ -18,6 +18,7 @@ import {
   DOWNLOAD,
   DOWNLOAD_URL,
   FakeSite,
+  LAST_ATTEMPT_FAILED,
   LAST_CHECK,
   NEVER_CHECKED,
   SETTINGS,
@@ -260,6 +261,11 @@ test('before the first check, and when the site does not answer', async () => {
   await expect(section.getByRole('alert')).toHaveText(CHECK_FAILED);
   await expect(section).toContainText(NEVER_CHECKED);
   await expectAccessible(ds, 'informazioni, controllo fallito');
+
+  // Without an earlier success the failure adds nothing, also when the page is opened again.
+  const again = await loadAbout();
+  await expect(again).toContainText(NEVER_CHECKED);
+  await expect(again).not.toContainText(LAST_ATTEMPT_FAILED);
 });
 
 test('«Controlla adesso» with nothing new', async () => {
@@ -268,11 +274,36 @@ test('«Controlla adesso» with nothing new', async () => {
   await expect(section).toContainText(UP_TO_DATE);
   await expect(section).toContainText(LAST_CHECK);
   await expect(section).not.toContainText(NEVER_CHECKED);
+  await expect(section).not.toContainText(LAST_ATTEMPT_FAILED);
   await expect(section.getByRole('alert')).toHaveCount(0);
   await expect(link(section, DOWNLOAD)).toHaveCount(0);
   await loadDashboard();
   await expectNoDialog();
   await expect(updatesNotice(ds)).toHaveCount(0);
+});
+
+test('a failure after a success is told when the page is opened again', async () => {
+  site.up = false;
+  let section = await loadAbout();
+  await button(section, CHECK_NOW).click();
+  await expect(section.getByRole('alert')).toHaveText(CHECK_FAILED);
+
+  section = await loadAbout();
+  await expect(section).toContainText(UP_TO_DATE);
+  // Under the date of the last success.
+  await expect(section).toContainText(
+    new RegExp(`${LAST_CHECK.source}\\s*${LAST_ATTEMPT_FAILED.replace('.', '\\.')}`),
+  );
+  await expect(section.getByRole('alert')).toHaveCount(0);
+  await expectAccessible(ds, 'informazioni, ultimo tentativo fallito');
+
+  site.up = true;
+  section = await checkNow();
+  await expect(section).toContainText(LAST_CHECK);
+  await expect(section).not.toContainText(LAST_ATTEMPT_FAILED);
+  section = await loadAbout();
+  await expect(section).toContainText(LAST_CHECK);
+  await expect(section).not.toContainText(LAST_ATTEMPT_FAILED);
 });
 
 test('«Informazioni» tells the newest version', async () => {

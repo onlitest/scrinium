@@ -149,9 +149,11 @@ Seconda regione, `h2` «Aggiornamenti» (`id="aggiornamenti"`), solo per il DS:
   nuova versione corregge un problema di sicurezza.», pulsante «Disattiva».
 - Se attivo: «Scrinium è aggiornato.» oppure «È disponibile la versione 0.2.0.» con il
   link «Scarica la nuova versione»; «Ultimo controllo: GG/MM/AAAA, HH:MM.» Prima del
-  primo controllo solo «Nessun controllo ancora riuscito.»
+  primo controllo solo «Nessun controllo ancora riuscito.» Se dopo l'ultimo controllo
+  riuscito ce n'è stato uno fallito (`last_error_at` non nullo all'apertura della
+  pagina), sotto la data: «L'ultimo tentativo non è riuscito.»
 - Pulsante «Controlla adesso», se attivo. Se fallisce (`role="alert"`): «Non è stato
-  possibile controllare: riprova quando c'è Internet.»
+  possibile controllare. Verifica il collegamento a Internet o riprova più tardi.»
 - Se non disponibile, al posto di interruttore e pulsante: «Il controllo delle versioni
   non è disponibile in questa installazione.»
 

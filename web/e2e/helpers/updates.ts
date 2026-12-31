@@ -87,7 +87,9 @@ export const UPDATES_TEXT =
 export const UP_TO_DATE = 'Scrinium è aggiornato.';
 export const NEVER_CHECKED = 'Nessun controllo ancora riuscito.';
 export const LAST_CHECK = /Ultimo controllo: \d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}\./;
-export const CHECK_FAILED = "Non è stato possibile controllare: riprova quando c'è Internet.";
+export const CHECK_FAILED =
+  'Non è stato possibile controllare. Verifica il collegamento a Internet o riprova più tardi.';
+export const LAST_ATTEMPT_FAILED = "L'ultimo tentativo non è riuscito.";
 export const UPDATES_UNAVAILABLE =
   'Il controllo delle versioni non è disponibile in questa installazione.';
 

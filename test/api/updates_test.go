@@ -106,8 +106,9 @@ func (c *Client) setUpdates(on bool) updatesState {
 	return decodeUpdates(c.t, c.Put(updatesPath, obj{"enabled": on}))
 }
 
-// fakeSite serves updates.json. Modes: "offline" answers 503, "redirect" sends
-// to a valid file at another path.
+// fakeSite serves updates.json. Modes: "offline" answers 503,
+// "404" and "500" send the file with that status, "redirect" sends to a valid
+// file at another path.
 type fakeSite struct {
 	fakeServer
 	body []byte
@@ -123,6 +124,9 @@ func newFakeSite(t *testing.T) *fakeSite {
 			w.WriteHeader(http.StatusServiceUnavailable)
 		case "500":
 			w.WriteHeader(http.StatusInternalServerError)
+			w.Write(s.body)
+		case "404":
+			w.WriteHeader(http.StatusNotFound)
 			w.Write(s.body)
 		case "redirect":
 			if r.Path == updatesFile {
@@ -508,7 +512,7 @@ func TestUS43_AnInvalidFileKeepsTheGoodOne(t *testing.T) {
 	}
 
 	f.Site.publish(valid)
-	for _, mode := range []string{"500", "offline", "redirect"} {
+	for _, mode := range []string{"404", "500", "offline", "redirect"} {
 		f.Site.set(mode)
 		wantRefused(mode)
 	}

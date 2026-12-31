@@ -56,6 +56,9 @@ import { focusHeading } from '../../shared/focus-heading';
                   <p>Scrinium è aggiornato.</p>
                 }
                 <p class="hint">Ultimo controllo: {{ when(s.checked_at) }}.</p>
+                @if (s.last_error_at) {
+                  <p class="hint">L'ultimo tentativo non è riuscito.</p>
+                }
               } @else {
                 <p class="hint">Nessun controllo ancora riuscito.</p>
               }
@@ -110,7 +113,7 @@ export class UpdateSettingsComponent implements OnInit {
   protected readonly download = DOWNLOAD_URL;
   protected readonly when = itDateCommaTime;
   protected readonly checkFailed =
-    "Non è stato possibile controllare: riprova quando c'è Internet.";
+    'Non è stato possibile controllare. Verifica il collegamento a Internet o riprova più tardi.';
   protected readonly state = signal<Updates | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
