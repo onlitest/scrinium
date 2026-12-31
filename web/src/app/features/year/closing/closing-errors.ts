@@ -8,7 +8,7 @@ const ERRORS: Record<string, string> = {
   // The decisions no longer match the initiatives.
   invalid_request: 'I dati sono cambiati nel frattempo. Riprova.',
   key_not_held:
-    "Ti manca la chiave del nuovo anno o di un'iniziativa da prorogare: fattela dare da un altro DS.",
+    "Ti manca la chiave del nuovo anno o di un'iniziativa da prorogare: chiedi a un altro dirigente di consegnartela.",
   stale_snapshot: 'I dati sono cambiati nel frattempo. Riprova.',
   year_not_open: 'Questo anno scolastico non è più aperto.',
 };

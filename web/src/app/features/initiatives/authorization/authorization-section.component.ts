@@ -77,7 +77,7 @@ const INITIATIVE_TEXT_MAX = 2000;
                 ></textarea>
               </div>
               <div class="field">
-                <label for="ad-opinion">Parere del RPD/DPO o DPIA</label>
+                <label for="ad-opinion">Parere dell'RPD/DPO o DPIA</label>
                 <textarea
                   id="ad-opinion"
                   rows="3"

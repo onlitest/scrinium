@@ -18,7 +18,7 @@ export interface ComplianceDocument {
 
 export const DOSSIER: ComplianceDocument = {
   heading: "Fascicolo dell'iniziativa",
-  text: "L'Allegato tecnico (§6) chiede di avere questi documenti prima di avviare l'iniziativa. Il PDF contiene l'elenco dei documenti da conservare, la checklist per il DS (§15.3), i docenti autorizzati e la checklist da mandare al fornitore dell'IA (§15.5). Scrinium compila ciò che può verificare; il resto lo completi e lo firmi tu, con il parere del RPD.",
+  text: "L'Allegato tecnico (§6) chiede di avere questi documenti prima di avviare l'iniziativa. Il PDF contiene l'elenco dei documenti da conservare, la checklist per il DS (§15.3), i docenti autorizzati e la checklist da trasmettere al fornitore dell'IA (§15.5). Scrinium compila ciò che può verificare; il resto lo completi e lo firmi tu, con il parere dell'RPD.",
   button: 'Scarica il fascicolo',
   route: /^\/api\/v1\/initiatives\/[^/]+\/dossier$/,
   operation: "Fascicolo dell'iniziativa scaricato",

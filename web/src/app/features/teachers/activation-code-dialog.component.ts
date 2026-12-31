@@ -35,7 +35,7 @@ import { activationCodeGroups, fullName } from './teacher-labels';
       <h3>Che cosa fare adesso</h3>
       <ol>
         <li>
-          Consegna il codice di persona a {{ name() }}, su un foglio. Non mandarlo per mail o in
+          Consegna il codice di persona a {{ name() }}, su un foglio. Non inviarlo per email o in
           chat.
         </li>
         <li>

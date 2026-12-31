@@ -75,7 +75,7 @@ label, app_keys_enc}]}`, con gli anni `open`.
   dell'anno, JSON = `{"users/totp", "audit/signing", "oidc/signing",
   "oidc/fake-salt"}` in base64url. **Nessuna chiave di epoca è nel file**, in
   nessuna forma. Distrutta la chiave di epoca, anche queste non si aprono.
-- La firma usa `audit/signing`. `signing_public_key` rileva i file rovinati;
+- La firma usa `audit/signing`. `signing_public_key` rileva i file danneggiati;
   l'autenticità si verifica al ripristino, confrontandola con la chiave privata
   aperta da `app_keys_enc`.
 
@@ -327,7 +327,7 @@ dashboard.
   fanne uno appena possibile.» Con il backup riuscito il dialogo prosegue: «I
   backup precedenti si aprono ancora con la vecchia chiave. Vuoi cancellarli
   dalla cartella? Le copie salvate altrove vanno cancellate a mano.», pulsanti
-  «Cancella i backup precedenti» e «Tienili». Con `stale_snapshot`: «I dati sono
+  «Cancella i backup precedenti» e «Conserva i backup». Con `stale_snapshot`: «I dati sono
   cambiati nel frattempo. Riprova.»
 - `h2` «Foglio di recupero»: per ogni anno aperto pulsante «Crea un nuovo foglio
   per l'anno AAAA/AAAA» → dialogo di conferma «Il foglio precedente non servirà
@@ -391,7 +391,7 @@ Dal primo passo di `/primo-avvio`, link «Ho già un backup da ripristinare».
 «Backup del GG/MM/AAAA, HH:MM · Denominazione» e per ogni anno il gruppo «Chiave
 dei backup dell'anno AAAA/AAAA» (nei fogli meno recenti «Chiave di epoca», e la
 pagina lo dice); pulsante «Ripristina». Errori: «Il file non è un
-backup valido o è rovinato.», «Il backup è stato fatto con una versione più
+backup valido o è danneggiato.», «Il backup è stato fatto con una versione più
 recente di Scrinium: aggiorna l'app.», «La chiave dei backup non è quella
 di questo file.» Alla fine `h1` «Backup ripristinato»: «Entra con lo username,
 la password e il codice di sempre.», «Scegli di nuovo la cartella dei

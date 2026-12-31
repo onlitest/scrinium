@@ -19,8 +19,7 @@ export const AI_WARNING = [
   'Stai usando un sistema di intelligenza artificiale.',
   'Non inserire nomi, foto, dati sulla salute o sulla famiglia.',
 ];
-const FOLDING_IMAGE =
-  "Piega il tagliando a Z con il nome all'esterno e pinza i quattro angoli";
+const FOLDING_IMAGE = "Piega il tagliando a Z con il nome all'esterno e pinza i quattro angoli";
 /** Compared in lowercase, in this order. */
 const DELIVERY_STEPS = [
   "prima: responsabile dell'iniziativa",
@@ -30,7 +29,7 @@ const DELIVERY_STEPS = [
   'dai i tagliandi chiusi a chi li consegna',
   'in classe: chi consegna',
   'consegna il tagliando allo studente indicato',
-  'fagli tagliare la matrice con il nome',
+  'chiedi allo studente di tagliare la matrice (la parte a sinistra, con i suoi dati)',
   'ritira la matrice e distruggila, il resto rimane allo studente',
   "assenti: restituisci il tagliando completo al responsabile dell'iniziativa",
 ];
@@ -39,10 +38,8 @@ export const sheets = (page: Page): Locator => page.locator('[data-page]');
 export const slips = (page: Page): Locator => page.locator('[data-page] [data-slot="slip"]');
 export const instructionSlots = (page: Page): Locator =>
   page.locator('[data-page] [data-slot="instructions"]');
-export const panel = (
-  slip: Locator,
-  name: 'stub' | 'username' | 'access' | 'notes',
-): Locator => slip.locator(`[data-panel="${name}"]`);
+export const panel = (slip: Locator, name: 'stub' | 'username' | 'access' | 'notes'): Locator =>
+  slip.locator(`[data-panel="${name}"]`);
 
 /** The username of a slip, without the line break of the longest ones. */
 export async function slipUsername(slip: Locator): Promise<string> {
@@ -224,7 +221,9 @@ async function layoutProblems(page: Page, initiative: string): Promise<string[]>
         }
 
         // Long usernames shrink, but not below 8 pt.
-        for (const e of panels.get('username')!.element.querySelectorAll('[aria-label="Nome utente"]')) {
+        for (const e of panels
+          .get('username')!
+          .element.querySelectorAll('[aria-label="Nome utente"]')) {
           const pt = Number.parseFloat(getComputedStyle(e).fontSize) * 0.75;
           if (pt < 7.95) problems.push(`${where}: username at ${pt.toFixed(1)} pt`);
         }

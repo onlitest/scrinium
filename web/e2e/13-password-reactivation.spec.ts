@@ -360,7 +360,7 @@ test('the grant stays, without its key, through a rotation (US-38)', async () =>
   const rotated = answerTo(ds, 'POST', INITIATIVE_ROTATE);
   await confirm.click();
   expect((await stepUpIfAsked(ds, rotated, DS)).status()).toBe(200);
-  await button(await previousBackupsQuestion(ds), 'Tienili').click();
+  await button(await previousBackupsQuestion(ds), 'Conserva i backup').click();
   await expect(dialog).toBeHidden();
   await expectGrant(ds, INITIATIVE, TEACHER, PERIOD, KEY_MISSING);
 });

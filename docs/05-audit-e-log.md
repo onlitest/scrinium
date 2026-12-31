@@ -145,7 +145,7 @@ avviso. Nessuno sblocca a mano
   Bitcoin, `confirmed`.
 - Le prove stanno in `audit_anchor`. Il DS scarica ogni prova con il testo a cui si
   riferisce, per controllarla anche senza Scrinium.
-- È attivo da subito; il DS può spegnerlo (con conferma, e la scelta va nel
+- È attivo da subito; il DS può disattivarlo (con conferma, e la scelta va nel
   registro) e l'installazione può escluderlo.
 - Fase 2: marca temporale qualificata eIDAS (RFC 3161) su richiesta del DS per
   verbale di cancellazione e report di integrità. Vedi [ADR 0005](adr/0005-opentimestamps.md).
@@ -160,7 +160,7 @@ Un clic del DS:
 2. controlla che non manchino valori di `seq`;
 3. confronta le consultazioni con le righe del registro che le raccontano;
 4. verifica le prove OpenTimestamps e, con Internet, i blocchi Bitcoin;
-5. indica il **primo punto di rottura**, se esiste.
+5. indica la **prima riga alterata**, se esiste.
 
 A richiesta produce un report PDF che riporta impronta dei dati, firma Ed25519
 dell'applicazione e chiave pubblica

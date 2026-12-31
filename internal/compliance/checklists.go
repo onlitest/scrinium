@@ -12,7 +12,7 @@ import (
 // can know stays docs.ToFill (docs/specs/fetta-8.md §2.2).
 
 const tableEvidence = "La tabella è in Scrinium, su un'installazione della scuola, in un archivio cifrato " +
-	"(DM 215/2026, art. 6, c. 14). Collocazione da confermare con il RPD."
+	"(DM 215/2026, art. 6, c. 14). Collocazione da confermare con l'RPD."
 
 // dossierDocuments are the documents of the minimum dossier (§6), with the
 // declaration of the AI partner that §5, §14 and §15.3 ask for. The application
@@ -40,7 +40,7 @@ func principalChecks(f facts, i initiativeFacts) []docs.Check {
 		},
 		{Text: "Valutazione di maturità del deployer"},
 		{Text: "Verifica esclusione pratiche vietate e usi ad alto rischio non autorizzati"},
-		{Text: "DPIA effettuata (con RPD/DPO)", Evidence: when(i.dpoOpinion, "Nel verbale di autorizzazione è annotato il parere del RPD/DPO.")},
+		{Text: "DPIA effettuata (con RPD/DPO)", Evidence: when(i.dpoOpinion, "Nel verbale di autorizzazione è annotato il parere dell'RPD/DPO.")},
 		{
 			Text: "Separazione Dominio A (registro) / Dominio B (Sistema IA) verificata", Answer: docs.AnswerOf(f.routesOK()),
 			Evidence: f.routesEvidence("Scrinium non ha collegamenti con sistemi IA: verso di loro esce solo un file di pseudonimi scaricato da una persona."),
@@ -48,7 +48,7 @@ func principalChecks(f facts, i initiativeFacts) []docs.Check {
 		{Text: "Tabella di transcodifica collocata nel registro/anagrafica (Dominio A)", Evidence: tableEvidence},
 		{
 			Text:     "Dichiarazione del partner tecnologico della scuola acquisita",
-			Evidence: "Se la scuola ha installato Scrinium da sé, il decreto non dice chi la firma: da decidere con il RPD.",
+			Evidence: "Se la scuola ha installato Scrinium in autonomia, il decreto non specifica chi la firma: da decidere con l'RPD.",
 		},
 		{Text: "Dichiarazione del partner tecnologico IA acquisita", Evidence: fmt.Sprintf("Partner: %s.", i.aiPartner)},
 		{
@@ -116,7 +116,7 @@ func technicalChecks(f facts) []docs.Check {
 			Text: "Logging completo, immodificabile, di accessi/modifiche/export/cancellazioni", Answer: logging,
 			Evidence: "Registra ricerche, export, stampe, modifiche e cancellazioni, non gli elenchi solo visualizzati. " +
 				"Catena di impronte SHA-256 con firma Ed25519: rileva le righe alterate, ma non impedisce di alterarle " +
-				"né si accorge se mancano le ultime (sezione 3). Da valutare con il RPD. " + f.anchoringEvidence(),
+				"né si accorge se mancano le ultime (sezione 3). Da valutare con l'RPD. " + f.anchoringEvidence(),
 		},
 		{
 			Text: "Funzione di cancellazione irreversibile con report finale", Answer: docs.Yes,

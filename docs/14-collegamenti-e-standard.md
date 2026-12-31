@@ -1,7 +1,7 @@
 # 14 · Collegamenti esterni e standard
 
 Con chi parla Scrinium fuori dal computer della scuola, che cosa esce e come si
-spegne; poi gli standard su cui si basa e dove si usano.
+disattiva; poi gli standard su cui si basa e dove si usano.
 
 ## Collegamenti esterni
 
@@ -9,7 +9,7 @@ Senza Internet l'app funziona: restano ferme solo le funzioni di questa tabella.
 Nessun collegamento porta nomi, pseudonimi, note o dati della scuola. Come in
 ogni collegamento, chi riceve la richiesta vede l'indirizzo di rete.
 
-| Collegamento | A che cosa serve | Quando | Che cosa esce | Come si spegne |
+| Collegamento | A che cosa serve | Quando | Che cosa esce | Come si disattiva |
 |---|---|---|---|---|
 | **Calendari OpenTimestamps** (`a.pool.opentimestamps.org`, `b.pool.opentimestamps.org`, `a.pool.eternitywall.com`) | Datano il registro con una prova esterna (US-31) | Una volta al giorno, poi ogni ora finché la prova non è confermata | Un'impronta SHA-256 di 32 byte; per la conferma, un'altra impronta ricavata dalla prova | «Registro» → «Integrità» → «Ancora il registro ogni giorno», oppure `SCRINIUM_OTS_CALENDARS=off` |
 | **Explorer Bitcoin** (`blockstream.info`, `mempool.space`) | Danno l'intestazione del blocco con cui si controlla una prova (US-30) | Solo quando il DS preme «Verifica adesso», con l'ancoraggio attivo | Il numero del blocco e il suo hash, che sono pubblici | Come sopra, oppure `SCRINIUM_BITCOIN_EXPLORERS=off` |

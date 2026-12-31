@@ -679,7 +679,7 @@ test('the verification finds nothing wrong and gives a signed report (US-30)', a
   await expect(panel).toContainText(/Righe controllate:\s*[1-9]\d*/);
   await expect(panel).toContainText(/Consultazioni controllate:\s*5(?!\d)/);
   await expect(panel).toContainText(checked(0, 0));
-  await expect(panel).not.toContainText('Primo punto di rottura');
+  await expect(panel).not.toContainText('Prima riga alterata');
   await expect(panel).not.toContainText(NOT_CHECKED_ON_BITCOIN);
 
   const name = `report-integrita-${todayRome()}.pdf`;
@@ -926,7 +926,7 @@ test('a log changed outside the app is detected (US-30)', async () => {
 
   await verify(panel);
   await expect(panel.getByRole('alert').filter({ hasText: BROKEN })).toBeVisible();
-  await expect(panel).toContainText(/Primo punto di rottura: riga n\. 2(?!\d)/);
+  await expect(panel).toContainText(/Prima riga alterata: n\. 2(?!\d)/);
   await expect(panel).toContainText(/Consultazioni controllate:\s*5(?!\d)/);
   await expect(panel).toContainText(/Differenze:\s*1(?!\d)/);
   await expect(panel.getByRole('status').filter({ hasText: OK })).toHaveCount(0);

@@ -94,7 +94,7 @@ const DONE_WITHOUT_BACKUP =
           <div class="actions">
             <span class="spacer"></span>
             <button class="btn btn-secondary" type="button" [disabled]="busy()" (click)="dismiss()">
-              Tienili
+              Conserva i backup
             </button>
             <button class="btn" type="button" [disabled]="busy()" (click)="deletePrevious()">
               Cancella i backup precedenti

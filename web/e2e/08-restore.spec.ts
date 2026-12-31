@@ -37,7 +37,7 @@ const YEAR = currentSchoolYearLabel();
 /** Rossi Maria has an active credential here; 07 changed its key. */
 const INITIATIVE = 'Tutor di scienze';
 const PREFIX = 'tut-';
-const INVALID_FILE = 'Il file non è un backup valido o è rovinato.';
+const INVALID_FILE = 'Il file non è un backup valido o è danneggiato.';
 const WRONG_KEY = 'La chiave dei backup non è quella di questo file.';
 
 /**

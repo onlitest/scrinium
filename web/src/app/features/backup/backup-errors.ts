@@ -12,7 +12,7 @@ const ERRORS: Record<string, string> = {
   backup_folder_missing: 'Scegli prima una cartella per i backup.',
   backup_folder_unavailable: FOLDER_UNAVAILABLE,
   backup_missing: 'Nella cartella non c’è un backup valido: fanne uno e riprova.',
-  key_not_held: 'Non hai questa chiave: fattela dare da un altro DS.',
+  key_not_held: 'Non hai questa chiave: chiedi a un altro dirigente di consegnartela.',
   no_open_year: 'Apri un anno scolastico prima di fare un backup.',
   stale_snapshot: 'I dati sono cambiati nel frattempo. Riprova.',
 };

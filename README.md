@@ -61,6 +61,11 @@ La documentazione tecnica è in [`docs/`](docs/README.md): requisiti normativi,
 architettura, modello crittografico, modello dati, audit, API, ciclo di vita,
 documenti prodotti, sicurezza, sviluppo, CI e user story.
 
+## Come è sviluppato
+
+Scrinium è sviluppato con l'aiuto dell'intelligenza artificiale. Il processo di
+ingegnerizzazione e il risultato finale sono rivisti da persone.
+
 ## Repository
 
 Codice, versioni e segnalazioni sono su

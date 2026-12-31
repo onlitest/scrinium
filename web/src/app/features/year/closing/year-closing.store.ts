@@ -109,12 +109,12 @@ export class YearClosingStore {
     const target = this.target();
     if (!target) return 'Per prorogare apri prima il nuovo anno.';
     if (!target.key_held) {
-      return `Per prorogare ti serve la chiave dell'anno ${target.label}: fattela dare da un altro DS.`;
+      return `Per prorogare ti serve la chiave dell'anno ${target.label}: chiedi a un altro dirigente di consegnartela.`;
     }
     // With the keys locked nothing is known: the closing itself reports it.
     return !this.keyring.unlocked() || this.keyring.hasInitiativeKey(initiativeId)
       ? ''
-      : "Per prorogare ti serve la chiave dell'iniziativa: fattela dare da un altro DS.";
+      : "Per prorogare ti serve la chiave dell'iniziativa: chiedi a un altro dirigente di consegnartela.";
   }
 
   next(): void {

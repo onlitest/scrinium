@@ -1,4 +1,11 @@
-import { expect, test, type Download, type Locator, type Page, type Request } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Download,
+  type Locator,
+  type Page,
+  type Request,
+} from '@playwright/test';
 import * as fs from 'node:fs';
 import {
   SCHOOL,
@@ -126,7 +133,8 @@ const STUDENT_NAMES = [
   'Fittizio',
   'Terzo',
 ];
-const PERSONAL_DATA_WARNING = 'Non inserire nomi o altri dati personali: questo testo finisce nel verbale.';
+const PERSONAL_DATA_WARNING =
+  'Non inserire nomi o altri dati personali: questo testo viene riportato nel verbale.';
 const SUFFIX_ERROR =
   'Solo lettere, cifre e i simboli _ . -, con al massimo una @ seguita dal dominio; al massimo 64 caratteri.';
 
@@ -150,7 +158,10 @@ test.beforeAll(async ({ browser }) => {
     };
   });
   page.on('request', (req) => {
-    if (req.method() === 'POST' && /\/api\/v1\/initiatives\/[^/]+\/credentials$/.test(new URL(req.url()).pathname)) {
+    if (
+      req.method() === 'POST' &&
+      /\/api\/v1\/initiatives\/[^/]+\/credentials$/.test(new URL(req.url()).pathname)
+    ) {
       generationBodies.push(req.postData() ?? '');
     }
   });
@@ -166,7 +177,9 @@ test.afterAll(async () => {
 const nav = () => page.getByRole('navigation', { name: 'Sezioni' });
 const listH1 = () => page.getByRole('heading', { level: 1, name: 'Iniziative IA', exact: true });
 const listTable = () =>
-  page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Sistema IA', exact: true }) });
+  page
+    .getByRole('table')
+    .filter({ has: page.getByRole('columnheader', { name: 'Sistema IA', exact: true }) });
 const listRow = (name: string) =>
   listTable()
     .getByRole('row')
@@ -174,15 +187,22 @@ const listRow = (name: string) =>
 
 // «Credenziale» tells it apart from the «Docenti abilitati» table of slice 3.
 const credTable = () =>
-  page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Credenziale', exact: true }) });
-const credRows = () => credTable().getByRole('row').filter({ hasNot: page.getByRole('columnheader') });
+  page
+    .getByRole('table')
+    .filter({ has: page.getByRole('columnheader', { name: 'Credenziale', exact: true }) });
+const credRows = () =>
+  credTable()
+    .getByRole('row')
+    .filter({ hasNot: page.getByRole('columnheader') });
 const credRow = (name: string) => credRows().filter({ hasText: name });
 const filter = (name: string) => page.getByRole('combobox', { name, exact: true });
 const CLASS_FILTERS = ['Anno di corso', 'Sezione', 'Indirizzo'];
 const genButton = () => page.getByRole('button', { name: /^Genera credenziali \(\d+\)$/ });
 const printButton = () => page.getByRole('button', { name: /^Stampa tagliandi \(\d+\)$/ });
-const exportButton = () => page.getByRole('button', { name: 'Esporta CSV per la piattaforma', exact: true });
-const previewH2 = () => page.getByRole('heading', { level: 2, name: 'Tagliandi da consegnare', exact: true });
+const exportButton = () =>
+  page.getByRole('button', { name: 'Esporta CSV per la piattaforma', exact: true });
+const previewH2 = () =>
+  page.getByRole('heading', { level: 2, name: 'Tagliandi da consegnare', exact: true });
 
 async function goToList(): Promise<void> {
   await nav().getByRole('link', { name: 'Iniziative IA', exact: true }).click();
@@ -195,7 +215,9 @@ async function goToDetail(name: string): Promise<void> {
   await listRow(name).getByRole('link', { name, exact: true }).click();
   await expect(page).toHaveURL(/\/iniziative\/[^/]+$/);
   await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Studenti e credenziali', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Studenti e credenziali', exact: true }),
+  ).toBeVisible();
 }
 
 /** Shows the students of every class. */
@@ -218,9 +240,12 @@ async function selectOnly(names: string[]): Promise<void> {
   for (const n of names) await credRow(n).getByRole('checkbox').check();
 }
 
-const instructionsField = () => page.getByRole('textbox', { name: 'Istruzioni per lo studente', exact: true });
-const needsPassword = () => page.getByRole('checkbox', { name: 'Serve una password iniziale', exact: true });
-const slipPreview = () => page.getByRole('region', { name: 'Anteprima del tagliando', exact: true });
+const instructionsField = () =>
+  page.getByRole('textbox', { name: 'Istruzioni per lo studente', exact: true });
+const needsPassword = () =>
+  page.getByRole('checkbox', { name: 'Serve una password iniziale', exact: true });
+const slipPreview = () =>
+  page.getByRole('region', { name: 'Anteprima del tagliando', exact: true });
 
 /** Fills invalid instructions, then checks each error after pressing `submit`. */
 async function expectInstructionErrors(submit: string): Promise<void> {
@@ -242,19 +267,25 @@ async function expectInstructionErrors(submit: string): Promise<void> {
 /** Opens «Modifica» of the initiative on screen. */
 async function openEdit(): Promise<void> {
   await page.getByRole('button', { name: 'Modifica', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Modifica iniziativa', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Modifica iniziativa', exact: true }),
+  ).toBeVisible();
 }
 
 /** Presses «Salva» and returns the instructions sent to the server (absent = ''). */
 async function saveEdit(): Promise<string> {
   const saved = page.waitForResponse(
-    (r) => r.request().method() === 'PUT' && /\/api\/v1\/initiatives\/[^/]+$/.test(new URL(r.url()).pathname),
+    (r) =>
+      r.request().method() === 'PUT' &&
+      /\/api\/v1\/initiatives\/[^/]+$/.test(new URL(r.url()).pathname),
   );
   await page.getByRole('button', { name: 'Salva', exact: true }).click();
   const response = await saved;
   expect(response.ok()).toBe(true);
   await expect(page).toHaveURL(/\/iniziative\/[^/]+$/);
-  const body = JSON.parse(response.request().postData() ?? '{}') as { student_instructions?: string };
+  const body = JSON.parse(response.request().postData() ?? '{}') as {
+    student_instructions?: string;
+  };
   return body.student_instructions ?? '';
 }
 
@@ -293,7 +324,9 @@ test('«Iniziative IA» in the navigation, empty list', async () => {
 
 test('creation form: student instructions and preview of the slip (US-16)', async () => {
   await page.getByRole('button', { name: 'Nuova iniziativa', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Nuova iniziativa', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Nuova iniziativa', exact: true }),
+  ).toBeVisible();
   const field = instructionsField();
   const preview = slipPreview();
   // The spec does not say whether the box starts checked.
@@ -340,7 +373,9 @@ test('creation form: student instructions and preview of the slip (US-16)', asyn
     ['Sillabe, 47 caratteri', 'syllables'],
     ['Base32, 26 caratteri', 'base32'],
   ] as const) {
-    await page.getByRole('combobox', { name: 'Formato del nome utente IA', exact: true }).selectOption({ label });
+    await page
+      .getByRole('combobox', { name: 'Formato del nome utente IA', exact: true })
+      .selectOption({ label });
     await expect.poll(() => slipUsername(preview)).toMatch(pseudonymRe(format, ''));
   }
 
@@ -348,7 +383,10 @@ test('creation form: student instructions and preview of the slip (US-16)', asyn
   // Empty lines do not count; the form stays open for the other missing fields.
   await field.fill('Uno\n\nDue\n\nTre\n\nQuattro\n');
   await page.getByRole('button', { name: 'Crea iniziativa', exact: true }).click();
-  await expect(page.getByLabel('Sistema IA', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Sistema IA', { exact: true })).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
   await expect(field).not.toHaveAttribute('aria-invalid', 'true');
   for (const message of [TOO_MANY_LINES, lineTooLong(1), lineTooLong(2)]) {
     await expect(page.getByText(message, { exact: true })).toHaveCount(0);
@@ -366,7 +404,9 @@ test('the default instructions follow «Serve una password iniziale», another t
   const withPassword = DEFAULT_INSTRUCTIONS;
   const without = DEFAULT_INSTRUCTIONS_NO_PASSWORD;
   // Untouched, the text is the one for the box as proposed.
-  await expect(field).toHaveValue(((await needsPassword().isChecked()) ? withPassword : without).join('\n'));
+  await expect(field).toHaveValue(
+    ((await needsPassword().isChecked()) ? withPassword : without).join('\n'),
+  );
 
   await needsPassword().check();
   await expect(field).toHaveValue(withPassword.join('\n'));
@@ -397,12 +437,26 @@ test('the default instructions follow «Serve una password iniziale», another t
 test('create form: fields, warnings, username example, override reason only after 31/08 (US-16)', async () => {
   await page.getByRole('button', { name: 'Nuova iniziativa', exact: true }).click();
   await expect(page).toHaveURL(/\/iniziative\/nuova$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Nuova iniziativa', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Nuova iniziativa', exact: true }),
+  ).toBeVisible();
 
-  for (const label of ['Nome', 'Sistema IA', 'Partner IA', 'Finalità', 'Coorti', 'Descrizione (facoltativa)', 'Scadenza', 'Prefisso (facoltativo)', 'Suffisso (facoltativo)']) {
+  for (const label of [
+    'Nome',
+    'Sistema IA',
+    'Partner IA',
+    'Finalità',
+    'Coorti',
+    'Descrizione (facoltativa)',
+    'Scadenza',
+    'Prefisso (facoltativo)',
+    'Suffisso (facoltativo)',
+  ]) {
     await expect(page.getByLabel(label, { exact: true })).toBeVisible();
   }
-  await expect(page.getByRole('checkbox', { name: 'Serve una password iniziale', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('checkbox', { name: 'Serve una password iniziale', exact: true }),
+  ).toBeVisible();
   const format = page.getByRole('combobox', { name: 'Formato del nome utente IA', exact: true });
   await expect(format.locator('option')).toHaveText([
     'Esadecimale, 32 caratteri',
@@ -423,11 +477,18 @@ test('create form: fields, warnings, username example, override reason only afte
   await expectRequiredFields(
     page,
     ['Nome', 'Sistema IA', 'Partner IA', 'Finalità', 'Coorti', 'Scadenza'],
-    ['Descrizione (facoltativa)', 'Prefisso (facoltativo)', 'Suffisso (facoltativo)', 'Formato del nome utente IA'],
+    [
+      'Descrizione (facoltativa)',
+      'Prefisso (facoltativo)',
+      'Suffisso (facoltativo)',
+      'Formato del nome utente IA',
+    ],
   );
   await expect(page.getByRole('textbox', { name: 'Nome', exact: true })).toBeVisible();
   expect(await drawnAfterLabel(page.getByLabel('Nome', { exact: true }))).toContain('*');
-  expect(await drawnAfterLabel(page.getByLabel('Descrizione (facoltativa)', { exact: true }))).not.toContain('*');
+  expect(
+    await drawnAfterLabel(page.getByLabel('Descrizione (facoltativa)', { exact: true })),
+  ).not.toContain('*');
 
   // Empty form: errors next to the fields.
   await page.getByRole('button', { name: 'Crea iniziativa', exact: true }).click();
@@ -437,7 +498,9 @@ test('create form: fields, warnings, username example, override reason only afte
   // The suffix is optional, but must be well formed.
   const suffix = page.getByLabel('Suffisso (facoltativo)', { exact: true });
   const suffixError = page.getByText(SUFFIX_ERROR, { exact: true });
-  await expect(page.getByText('Per esempio @scuola.edu.it, se la piattaforma vuole un indirizzo mail.')).toBeVisible();
+  await expect(
+    page.getByText('Per esempio @scuola.edu.it, se la piattaforma vuole un indirizzo mail.'),
+  ).toBeVisible();
   await expect(suffix).toHaveValue('');
   await expect(suffixError).toHaveCount(0);
   for (const invalid of ['@scuola@example.org', '@', 'a b', 'a'.repeat(65)]) {
@@ -451,7 +514,7 @@ test('create form: fields, warnings, username example, override reason only afte
 
   // Username example follows the format, the prefix and the suffix.
   const example = page.getByText(/^Esempio: /);
-  const exampleValue = async () => ((await example.innerText()).replace(/^Esempio:\s*/, '').trim());
+  const exampleValue = async () => (await example.innerText()).replace(/^Esempio:\s*/, '').trim();
   await format.selectOption({ label: 'Esadecimale, 32 caratteri' });
   await page.getByLabel('Prefisso (facoltativo)', { exact: true }).fill('');
   await expect.poll(exampleValue).toMatch(pseudonymRe('hex', ''));
@@ -494,7 +557,9 @@ test('create form: fields, warnings, username example, override reason only afte
   await page.getByRole('button', { name: 'Crea iniziativa', exact: true }).click();
   const response = await created;
   expect(response.status()).toBe(201);
-  const sent = JSON.parse(response.request().postData() ?? '{}') as { student_instructions?: string };
+  const sent = JSON.parse(response.request().postData() ?? '{}') as {
+    student_instructions?: string;
+  };
   expect(sent).toMatchObject({ id_prefix: A.prefix, id_suffix: A.suffix });
   // Default instructions are stored as an empty text.
   expect(sent.student_instructions ?? '').toBe('');
@@ -504,13 +569,17 @@ test('create form: fields, warnings, username example, override reason only afte
 test('second initiative: syllables, no password, no prefix or suffix', async () => {
   await goToList();
   await page.getByRole('button', { name: 'Nuova iniziativa', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Nuova iniziativa', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Nuova iniziativa', exact: true }),
+  ).toBeVisible();
   await page.getByLabel('Nome', { exact: true }).fill(B.name);
   await page.getByLabel('Sistema IA', { exact: true }).fill(B.system);
   await page.getByLabel('Partner IA', { exact: true }).fill(B.partner);
   await page.getByLabel('Finalità', { exact: true }).fill(B.purpose);
   await page.getByLabel('Coorti', { exact: true }).fill(B.cohorts);
-  await page.getByRole('checkbox', { name: 'Serve una password iniziale', exact: true }).setChecked(false);
+  await page
+    .getByRole('checkbox', { name: 'Serve una password iniziale', exact: true })
+    .setChecked(false);
   await page
     .getByRole('combobox', { name: 'Formato del nome utente IA', exact: true })
     .selectOption({ label: 'Sillabe, 47 caratteri' });
@@ -559,15 +628,21 @@ test('detail page and edit (US-16)', async () => {
 
   await page.getByRole('button', { name: 'Modifica', exact: true }).click();
   await expect(page).toHaveURL(/\/iniziative\/[^/]+\/modifica$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Modifica iniziativa', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Modifica iniziativa', exact: true }),
+  ).toBeVisible();
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(A.name);
   await expect(page.getByLabel('Partner IA', { exact: true })).toHaveValue(A.partner);
   await expect(page.getByLabel('Motivo della proroga', { exact: true })).toBeVisible();
   // Format, prefix, suffix and password cannot change after creation.
-  await expect(page.getByRole('combobox', { name: 'Formato del nome utente IA', exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole('combobox', { name: 'Formato del nome utente IA', exact: true }),
+  ).toHaveCount(0);
   await expect(page.getByLabel('Prefisso (facoltativo)', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Suffisso (facoltativo)', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('checkbox', { name: 'Serve una password iniziale', exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole('checkbox', { name: 'Serve una password iniziale', exact: true }),
+  ).toHaveCount(0);
 
   A.system = 'Assistente di scrittura v2';
   await page.getByLabel('Sistema IA', { exact: true }).fill(A.system);
@@ -666,7 +741,15 @@ test('students table: all students of the year, no credentials yet', async () =>
   }
   await expect(filter('Classe')).toHaveCount(0); // the three filters above already tell the class
   await expect(credRows()).toHaveCount(7);
-  for (const n of ['Rossi Maria', 'Bianchi Luca', 'Èrcoli Giulia', 'Verdi Anna', 'Sintetico Primo', 'Sintetico Secondo', 'Fittizio Terzo']) {
+  for (const n of [
+    'Rossi Maria',
+    'Bianchi Luca',
+    'Èrcoli Giulia',
+    'Verdi Anna',
+    'Sintetico Primo',
+    'Sintetico Secondo',
+    'Fittizio Terzo',
+  ]) {
     await expect(credRow(n)).toHaveCount(1);
     await expect(credRow(n)).toContainText('Nessuna');
   }
@@ -691,10 +774,17 @@ test('generate credentials for a class and for single students (US-20)', async (
   const second = await confirmAction(page, CONFIRM.generate(3));
   await expect(page.getByText('Credenziali generate: 3', { exact: true })).toBeVisible();
   await expect(second).toBeHidden();
-  for (const n of ['Rossi Maria', 'Fittizio Terzo', 'Bianchi Luca', 'Sintetico Primo', 'Sintetico Secondo']) {
+  for (const n of [
+    'Rossi Maria',
+    'Fittizio Terzo',
+    'Bianchi Luca',
+    'Sintetico Primo',
+    'Sintetico Secondo',
+  ]) {
     await expect(credRow(n)).toContainText('Attiva');
   }
-  for (const n of ['Èrcoli Giulia', 'Verdi Anna']) await expect(credRow(n)).toContainText('Nessuna');
+  for (const n of ['Èrcoli Giulia', 'Verdi Anna'])
+    await expect(credRow(n)).toContainText('Nessuna');
 
   // Pseudonyms and passwords are encrypted in the browser; names never leave it.
   expect(generationBodies.length).toBeGreaterThanOrEqual(2);
@@ -704,7 +794,8 @@ test('generate credentials for a class and for single students (US-20)', async (
 test('the filters of the students page, combined; hidden students are not counted', async () => {
   const lastName = page.getByLabel('Cognome', { exact: true });
   const reset = page.getByRole('button', { name: 'Azzera filtri', exact: true });
-  const selected = (n: number, of: number) => page.getByText(`Selezionati: ${n} di ${of}`, { exact: true });
+  const selected = (n: number, of: number) =>
+    page.getByText(`Selezionati: ${n} di ${of}`, { exact: true });
 
   // Rossi and Bianchi have an active credential, Èrcoli and Verdi have none.
   await selectOnly(['Rossi Maria', 'Bianchi Luca', 'Èrcoli Giulia', 'Verdi Anna']);
@@ -761,23 +852,36 @@ test('export the CSV for the platform with a reason (US-21)', async () => {
   await expect(dialog).toContainText(exportText(true));
   const reason = dialog.getByRole('combobox', { name: 'Causale', exact: true });
   await expect(reason.locator('option')).toHaveCount(3);
-  await expect(reason.locator('option').first()).toHaveText('Creazione delle utenze sulla piattaforma IA');
+  await expect(reason.locator('option').first()).toHaveText(
+    'Creazione delle utenze sulla piattaforma IA',
+  );
   const labels = (await reason.locator('option').allInnerTexts()).map((t) => t.trim()).sort();
-  expect(labels).toEqual(['Creazione delle utenze sulla piattaforma IA', 'Sicurezza', 'Verifica (audit)'].sort());
+  expect(labels).toEqual(
+    ['Creazione delle utenze sulla piattaforma IA', 'Sicurezza', 'Verifica (audit)'].sort(),
+  );
   expect(await selectedOptionText(reason)).toBe('Creazione delle utenze sulla piattaforma IA');
-  await dialog.getByLabel('Nota (facoltativa)', { exact: true }).fill('Caricamento iniziale sulla piattaforma');
+  await dialog
+    .getByLabel('Nota (facoltativa)', { exact: true })
+    .fill('Caricamento iniziale sulla piattaforma');
 
   const exportRequest = page.waitForRequest(
-    (r) => r.method() === 'POST' && /\/api\/v1\/initiatives\/[^/]+\/export$/.test(new URL(r.url()).pathname),
+    (r) =>
+      r.method() === 'POST' &&
+      /\/api\/v1\/initiatives\/[^/]+\/export$/.test(new URL(r.url()).pathname),
   );
   const download = page.waitForEvent('download', { timeout: 120_000 });
   await dialog.getByRole('button', { name: 'Esporta', exact: true }).click();
   const file: Download = await stepUpIfAsked(page, download);
 
-  const sent = JSON.parse((await exportRequest).postData() ?? '{}') as { reason?: string; note?: string };
+  const sent = JSON.parse((await exportRequest).postData() ?? '{}') as {
+    reason?: string;
+    note?: string;
+  };
   expect(sent.reason).toBe('platform_provisioning');
 
-  expect(file.suggestedFilename()).toBe(`utenze-laboratorio-di-scrittura-con-ia-${todayRome()}.csv`);
+  expect(file.suggestedFilename()).toBe(
+    `utenze-laboratorio-di-scrittura-con-ia-${todayRome()}.csv`,
+  );
   const csv = fs.readFileSync((await file.path())!, 'utf8');
   const { header, rows } = parseExportCsv(csv);
   expect(header).toBe('NOME_UTENTE_IA,PASSWORD_INIZIALE');
@@ -797,8 +901,12 @@ test('export the CSV for the platform with a reason (US-21)', async () => {
   // Classes only as whole words: random pseudonyms and passwords may contain «4D».
   expect(csv).not.toMatch(/\b(3C|4D)\b/);
 
-  await expect(page.getByText('File salvato. Cancellalo dopo averlo caricato sulla piattaforma IA.')).toBeVisible();
-  await expect(page.getByRole('alert').filter({ hasText: 'Il file non è stato salvato' })).toHaveCount(0);
+  await expect(
+    page.getByText('File salvato. Cancellalo dopo averlo caricato sulla piattaforma IA.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Il file non è stato salvato' }),
+  ).toHaveCount(0);
   await expectNoPseudonymsOnPage();
 });
 
@@ -809,7 +917,9 @@ test('print delivery slips: one block per class, instructions first (US-22)', as
   await expect(printButton()).toHaveAccessibleName('Stampa tagliandi (5)');
 
   const printRequest = page.waitForRequest(
-    (r) => r.method() === 'POST' && /\/api\/v1\/initiatives\/[^/]+\/print$/.test(new URL(r.url()).pathname),
+    (r) =>
+      r.method() === 'POST' &&
+      /\/api\/v1\/initiatives\/[^/]+\/print$/.test(new URL(r.url()).pathname),
   );
   await printButton().click();
   await expectConfirmation(page, CONFIRM.print(5));
@@ -817,7 +927,7 @@ test('print delivery slips: one block per class, instructions first (US-22)', as
   const confirmation = await confirmAction(page, CONFIRM.print(5));
   await stepUpIfAsked(page, previewH2().waitFor({ state: 'visible' }));
   await expect(confirmation).toBeHidden();
-  expect(((await printRequest).postData() ?? '')).not.toMatch(/Rossi|Sintetico|Fittizio|Bianchi/);
+  expect((await printRequest).postData() ?? '').not.toMatch(/Rossi|Sintetico|Fittizio|Bianchi/);
 
   // Four blocks, ordered by class (Italian collation), students without class last.
   const blocks = [
@@ -853,12 +963,22 @@ test('print delivery slips: one block per class, instructions first (US-22)', as
     await expectSlipTexts(slip, DEFAULT_INSTRUCTIONS);
     // Folded, only the stub shows; once cut, the rest does not tell the student.
     await expect(panel(slip, 'stub')).not.toContainText(await slipUsername(slip));
-    await expect(panel(slip, 'stub').getByLabel('Password iniziale', { exact: true })).toHaveCount(0);
+    await expect(panel(slip, 'stub').getByLabel('Password iniziale', { exact: true })).toHaveCount(
+      0,
+    );
     for (const name of ['username', 'access', 'notes'] as const) {
-      await expect(panel(slip, name)).not.toContainText(/Rossi|Bianchi|Sintetico (Primo|Secondo)|Fittizio/);
+      await expect(panel(slip, name)).not.toContainText(
+        /Rossi|Bianchi|Sintetico (Primo|Secondo)|Fittizio/,
+      );
     }
   }
-  for (const n of ['Rossi Maria', 'Bianchi Luca', 'Sintetico Primo', 'Sintetico Secondo', 'Fittizio Terzo']) {
+  for (const n of [
+    'Rossi Maria',
+    'Bianchi Luca',
+    'Sintetico Primo',
+    'Sintetico Secondo',
+    'Fittizio Terzo',
+  ]) {
     await expect(page.getByText(n, { exact: true }).last()).toBeVisible();
   }
 
@@ -875,7 +995,11 @@ test('print delivery slips: one block per class, instructions first (US-22)', as
     expect(exportedA.has(id), `slip pseudonym ${id} was exported`).toBe(true);
     seen.add(id);
     const pwText = await passwords.nth(i).innerText();
-    expect(pwText.trim()).toMatch(new RegExp(`^[${PASSWORD_ALPHABET}]{4}\\s*[${PASSWORD_ALPHABET}]{4}\\s*[${PASSWORD_ALPHABET}]{4}$`));
+    expect(pwText.trim()).toMatch(
+      new RegExp(
+        `^[${PASSWORD_ALPHABET}]{4}\\s*[${PASSWORD_ALPHABET}]{4}\\s*[${PASSWORD_ALPHABET}]{4}$`,
+      ),
+    );
     expect(pwText.replace(/\s/g, '')).toBe(exportedA.get(id));
     await expectDigitsBold(usernames.nth(i));
     await expectDigitsBold(passwords.nth(i));
@@ -885,7 +1009,10 @@ test('print delivery slips: one block per class, instructions first (US-22)', as
   // Every page but the last breaks after itself: 4 blocks of at most 5 slots → 4 pages.
   await page.emulateMedia({ media: 'print' });
   const breaks = await page.evaluate(
-    () => Array.from(document.querySelectorAll('body *')).filter((e) => getComputedStyle(e).breakAfter === 'page').length,
+    () =>
+      Array.from(document.querySelectorAll('body *')).filter(
+        (e) => getComputedStyle(e).breakAfter === 'page',
+      ).length,
   );
   await page.emulateMedia({ media: null });
   expect(breaks).toBe(3);
@@ -896,7 +1023,9 @@ test('print delivery slips: one block per class, instructions first (US-22)', as
   });
 
   await page.getByRole('button', { name: 'Stampa', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __printCalls: number }).__printCalls)).toBe(1);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __printCalls: number }).__printCalls))
+    .toBe(1);
 
   await page.getByRole('button', { name: 'Chiudi', exact: true }).click();
   await expect(previewH2()).toHaveCount(0);
@@ -923,18 +1052,27 @@ test('reprint asks for a reason (US-22)', async () => {
   await expect(previewH2()).toHaveCount(0);
 
   const printRequest = page.waitForRequest(
-    (r) => r.method() === 'POST' && /\/api\/v1\/initiatives\/[^/]+\/print$/.test(new URL(r.url()).pathname),
+    (r) =>
+      r.method() === 'POST' &&
+      /\/api\/v1\/initiatives\/[^/]+\/print$/.test(new URL(r.url()).pathname),
   );
   await reason.fill('Tagliando smarrito dallo studente');
   await confirm.click();
   await stepUpIfAsked(page, previewH2().waitFor({ state: 'visible' }));
   await expect(firstPrint).toHaveCount(0);
-  const sent = JSON.parse((await printRequest).postData() ?? '{}') as { credential_ids?: string[]; note?: string };
+  const sent = JSON.parse((await printRequest).postData() ?? '{}') as {
+    credential_ids?: string[];
+    note?: string;
+  };
   expect(sent.credential_ids).toHaveLength(1);
   expect(sent.note).toBe('Tagliando smarrito dallo studente');
 
   await expect(instructionSlots(page)).toHaveCount(1);
-  await expectInstructionsSlot(instructionSlots(page), { heading: /Classe 4D\b/, count: 1, initiative: A.name });
+  await expectInstructionsSlot(instructionSlots(page), {
+    heading: /Classe 4D\b/,
+    count: 1,
+    initiative: A.name,
+  });
   const username = page.getByLabel('Nome utente', { exact: true });
   await expect(username).toHaveCount(1);
   rossiUsername = await slipUsername(slips(page));
@@ -971,7 +1109,9 @@ test('custom student instructions: saved, printed, and back to the default (US-1
   await expect(printButton()).toHaveAccessibleName('Stampa tagliandi (5)');
   await printButton().click();
   const dialog = page.getByRole('dialog', { name: 'Ristampa' });
-  await dialog.getByLabel('Motivo della ristampa', { exact: true }).fill('Istruzioni per lo studente cambiate');
+  await dialog
+    .getByLabel('Motivo della ristampa', { exact: true })
+    .fill('Istruzioni per lo studente cambiate');
   await dialog.getByRole('button', { name: 'Ristampa', exact: true }).click();
   await stepUpIfAsked(page, previewH2().waitFor({ state: 'visible' }));
   await expect(slips(page)).toHaveCount(5);
@@ -1000,7 +1140,11 @@ test('new initial password (US-23)', async () => {
 
   const text = await dialog.innerText();
   const sym = `[${PASSWORD_ALPHABET}]`;
-  const candidates = (text.match(new RegExp(`(?<![A-Za-z0-9])${sym}{4}(?:[ \\u00a0-]?${sym}{4}){2}(?![A-Za-z0-9])`, 'g')) ?? [])
+  const candidates = (
+    text.match(
+      new RegExp(`(?<![A-Za-z0-9])${sym}{4}(?:[ \\u00a0-]?${sym}{4}){2}(?![A-Za-z0-9])`, 'g'),
+    ) ?? []
+  )
     .map((c) => c.replace(/[\s\u00a0-]/g, ''))
     .filter((c) => /[0-9]/.test(c) && /[A-Z]/.test(c) && /[a-z]/.test(c));
   expect(candidates, `one password in groups in: ${JSON.stringify(text)}`).toHaveLength(1);
@@ -1026,13 +1170,19 @@ test('revoke a credential with a reason (US-24)', async () => {
   await expect(dialog).toBeVisible();
 
   await reason.fill('Lo studente non partecipa più al laboratorio');
-  const done = page.getByText("Credenziale revocata. Disattiva l'utenza anche sulla piattaforma IA.");
+  const done = page.getByText(
+    "Credenziale revocata. Disattiva l'utenza anche sulla piattaforma IA.",
+  );
   await dialog.getByRole('button', { name: 'Revoca', exact: true }).click();
   await stepUpIfAsked(page, done.waitFor({ state: 'visible' }));
   await expect(dialog).toBeHidden();
   await expect(credRow('Fittizio Terzo')).toContainText('Revocata');
-  await expect(credRow('Fittizio Terzo').getByRole('button', { name: 'Revoca', exact: true })).toHaveCount(0);
-  await expect(credRow('Fittizio Terzo').getByRole('button', { name: 'Sostituisci', exact: true })).toHaveCount(0);
+  await expect(
+    credRow('Fittizio Terzo').getByRole('button', { name: 'Revoca', exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    credRow('Fittizio Terzo').getByRole('button', { name: 'Sostituisci', exact: true }),
+  ).toHaveCount(0);
 });
 
 test('replace a credential (US-25)', async () => {
@@ -1040,7 +1190,9 @@ test('replace a credential (US-25)', async () => {
   const dialog = page.getByRole('dialog', { name: 'Sostituisci la credenziale' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Annulla', exact: true })).toBeVisible();
-  const done = page.getByText('Nuova credenziale creata. Disattiva la vecchia utenza sulla piattaforma IA e crea la nuova.');
+  const done = page.getByText(
+    'Nuova credenziale creata. Disattiva la vecchia utenza sulla piattaforma IA e crea la nuova.',
+  );
   await confirmAction(page, CONFIRM.replace('Bianchi Luca'));
   await stepUpIfAsked(page, done.waitFor({ state: 'visible' }));
   await expect(dialog).toBeHidden();
@@ -1054,7 +1206,10 @@ test('replace a credential (US-25)', async () => {
 test('looking up a username typed with its suffix finds the student (US-26)', async () => {
   const digits = rossiUsername.slice(A.prefix.length, -A.suffix.length);
   // As exported, then copied by hand: no prefix, lowercase digits without hyphens, uppercase suffix.
-  for (const typed of [rossiUsername, `${digits.replace(/-/g, '').toLowerCase()} ${A.suffix.toUpperCase()}`]) {
+  for (const typed of [
+    rossiUsername,
+    `${digits.replace(/-/g, '').toLowerCase()} ${A.suffix.toUpperCase()}`,
+  ]) {
     await openSection(page, 'Studenti e classi');
     await openSection(page, LOOKUP_PAGE);
     await expect(resultRegion(page)).toHaveCount(0);
@@ -1086,8 +1241,12 @@ test('initiative without password: CSV has only usernames, no «Nuova password»
   await expect(page.getByText('Credenziali generate: 1', { exact: true })).toBeVisible();
   await expect(generation).toBeHidden();
   await expect(credRow('Verdi Anna')).toContainText('Attiva');
-  await expect(credRow('Verdi Anna').getByRole('button', { name: 'Nuova password', exact: true })).toHaveCount(0);
-  await expect(credRow('Verdi Anna').getByRole('button', { name: 'Revoca', exact: true })).toBeVisible();
+  await expect(
+    credRow('Verdi Anna').getByRole('button', { name: 'Nuova password', exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    credRow('Verdi Anna').getByRole('button', { name: 'Revoca', exact: true }),
+  ).toBeVisible();
 
   await exportButton().click();
   const dialog = page.getByRole('dialog', { name: 'Esporta le utenze' });
@@ -1103,7 +1262,9 @@ test('initiative without password: CSV has only usernames, no «Nuova password»
   expect(rows[0]).toHaveLength(1);
   verdiUsername = rows[0][0];
   expect(verdiUsername).toMatch(pseudonymRe(B.format, ''));
-  await expect(page.getByText('File salvato. Cancellalo dopo averlo caricato sulla piattaforma IA.')).toBeVisible();
+  await expect(
+    page.getByText('File salvato. Cancellalo dopo averlo caricato sulla piattaforma IA.'),
+  ).toBeVisible();
 });
 
 test('looking up a username in syllables finds the student (US-26)', async () => {
@@ -1181,7 +1342,9 @@ test('suspend and resume an initiative (US-18)', async () => {
   await page.getByRole('button', { name: 'Sospendi', exact: true }).click();
   const suspension = await confirmAction(page, CONFIRM.suspend);
   await expect(
-    page.getByRole('status').filter({ hasText: 'Iniziativa sospesa. Sospendi le utenze anche sulla piattaforma IA.' }),
+    page
+      .getByRole('status')
+      .filter({ hasText: 'Iniziativa sospesa. Sospendi le utenze anche sulla piattaforma IA.' }),
   ).toBeVisible();
   await expect(suspension).toBeHidden();
   await expect(page.getByRole('button', { name: 'Riattiva', exact: true })).toBeVisible();
@@ -1229,7 +1392,9 @@ test('slips with the longest username and instructions stay in their place (US-2
   expect(C.suffix).toHaveLength(64);
   await goToList();
   await page.getByRole('button', { name: 'Nuova iniziativa', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Nuova iniziativa', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Nuova iniziativa', exact: true }),
+  ).toBeVisible();
   await page.getByLabel('Nome', { exact: true }).fill(C.name);
   await page.getByLabel('Sistema IA', { exact: true }).fill(C.system);
   await page.getByLabel('Partner IA', { exact: true }).fill(C.partner);

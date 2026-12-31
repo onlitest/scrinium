@@ -176,7 +176,7 @@ async function rotateAndMeasure(name: string, api: RegExp, list: string): Promis
   expect(watch.longestGapMs, 'the page never stops for long').toBeLessThan(MAX_GAP_MS);
   expect(total, 'time of the whole rotation').toBeLessThan(MAX_ROTATION_MS);
 
-  await question.getByRole('button', { name: 'Tienili', exact: true }).click();
+  await question.getByRole('button', { name: 'Conserva i backup', exact: true }).click();
   await expect(question).toBeHidden();
 }
 

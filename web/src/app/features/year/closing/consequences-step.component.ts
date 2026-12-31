@@ -45,7 +45,7 @@ import { YearClosingStore } from './year-closing.store';
         <p class="alert">
           Account ancora attivi su {{ i.platform }}: {{ i.exported_live }}.
           <a [routerLink]="['/iniziative', i.id]">{{ i.name }}</a>. Se non continua nel nuovo anno
-          con gli stessi account, prima di chiudere porta la scadenza a oggi: da domani puoi
+          con gli stessi account, prima di chiudere imposta la scadenza a oggi: da domani puoi
           esportare il file per sospenderli.
         </p>
       }

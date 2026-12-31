@@ -113,7 +113,7 @@ test.describe('authorization report (US-17)', () => {
       dpo: school.getByLabel('RPD/DPO: nome e contatti', { exact: true }),
       trainingInfo: school.getByLabel('Come informate docenti e studenti', { exact: true }),
       notes: own.getByLabel('Informativa e formazione: date e note', { exact: true }),
-      opinion: own.getByLabel('Parere del RPD/DPO o DPIA', { exact: true }),
+      opinion: own.getByLabel("Parere dell'RPD/DPO o DPIA", { exact: true }),
       reviewOn: own.getByLabel('Data di riesame', { exact: true }),
     };
   }

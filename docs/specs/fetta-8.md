@@ -79,7 +79,7 @@ paragrafo.» La stessa riga è nel modulo per il fornitore, che viaggia da solo.
 GG/MM/AAAA»), «Data e ora», «Generato da», «Come si usa»: «L'Allegato tecnico
 (§6) chiede questo fascicolo prima dell'avvio dell'iniziativa. Le risposte «Sì» e
 «No» sono di Scrinium. Dove si legge «Sì / No» la risposta spetta alla scuola:
-cerchiala e scrivi l'evidenza. Il fascicolo non sostituisce il parere del RPD.»
+cerchiala e scrivi l'evidenza. Il fascicolo non sostituisce il parere dell'RPD.»
 Poi «Riferimenti» (§2.3).
 
 **«1. Documenti da conservare (All. §6)».** Colonne «Documento», «Presente»,
@@ -109,10 +109,10 @@ La dichiarazione del partner IA non è nella tabella del §6, ma la chiedono i �
 | Finalità dell'iniziativa IA definita e documentata | «Sì» (campo obbligatorio) | «La finalità è indicata all'inizio di questo fascicolo e nel verbale di autorizzazione.» |
 | Valutazione di maturità del deployer | Da compilare | |
 | Verifica esclusione pratiche vietate e usi ad alto rischio non autorizzati | Da compilare | |
-| DPIA effettuata (con RPD/DPO) | Da compilare | se il campo «Parere del RPD/DPO o DPIA» non è vuoto: «Nel verbale di autorizzazione è annotato il parere del RPD/DPO.» |
+| DPIA effettuata (con RPD/DPO) | Da compilare | se il campo «Parere dell'RPD/DPO o DPIA» non è vuoto: «Nel verbale di autorizzazione è annotato il parere dell'RPD/DPO.» |
 | Separazione Dominio A (registro) / Dominio B (Sistema IA) verificata | Controllo delle rotte (§2.6) | «Scrinium non ha collegamenti con sistemi IA: verso di loro esce solo un file di pseudonimi scaricato da una persona.»; se fallito il testo del §2.6 |
-| Tabella di transcodifica collocata nel registro/anagrafica (Dominio A) | Da compilare | «La tabella è in Scrinium, su un'installazione della scuola, in un archivio cifrato (DM 215/2026, art. 6, c. 14). Collocazione da confermare con il RPD.» |
-| Dichiarazione del partner tecnologico della scuola acquisita | Da compilare | «Se la scuola ha installato Scrinium da sé, il decreto non dice chi la firma: da decidere con il RPD.» |
+| Tabella di transcodifica collocata nel registro/anagrafica (Dominio A) | Da compilare | «La tabella è in Scrinium, su un'installazione della scuola, in un archivio cifrato (DM 215/2026, art. 6, c. 14). Collocazione da confermare con l'RPD.» |
+| Dichiarazione del partner tecnologico della scuola acquisita | Da compilare | «Se la scuola ha installato Scrinium in autonomia, il decreto non specifica chi la firma: da decidere con l'RPD.» |
 | Dichiarazione del partner tecnologico IA acquisita | Da compilare | «Partner: <partner>.» |
 | Accessi limitati a Dirigente Scolastico e Docenti interessati (ACL nominative) | «Sì» | «Docenti abilitati: N. Nomi e periodi nella sezione 3.» (N = righe della sezione 3) |
 | Log accessi alla tabella attivi e verificabili | Verifica della catena | «Righe del registro controllate: N, nessuna alterazione rilevata.» o «Alterazione rilevata alla riga n. N del registro.» Consultazioni e prove le controlla il report di integrità ([fetta 7, §5](fetta-7.md#5-verifica-dellintegrità-us-30)) |
@@ -179,14 +179,14 @@ Colonne «Requisito», «Attuato», «Evidenza tecnica»; 10 voci:
 | MFA obbligatoria o misura equivalente per profili abilitati | «Sì» | Provider incorporato: «Codice a tempo (TOTP) a ogni accesso. Dopo 15 minuti è richiesto di nuovo per ricerche, export, stampe, revoche, cambio delle chiavi, registro e chiusura dell'anno.» Provider esterno: «Il secondo fattore è del provider di accesso della scuola; Scrinium rifiuta gli accessi senza.» |
 | Assenza API/query/vista/export/job di ricongiungimento verso il Dominio B (test negativo) | Controllo delle rotte | «Rotte controllate: N, tutte nell'elenco approvato della versione X.»; se fallito il testo del §2.6 |
 | Cifratura a riposo o misure equivalenti per tabella e backup | «Sì» | «Nomi degli studenti, pseudonimi e password iniziali sono cifrati con AES-256-GCM. Le chiavi si aprono con la password degli utenti abilitati o con il foglio di recupero. Gli altri dati, anche nei backup, non sono cifrati da Scrinium. Ultimo backup: GG/MM/AAAA.» (o «Nessun backup eseguito.») |
-| Logging completo, immodificabile, di accessi/modifiche/export/cancellazioni | «No» se la verifica della catena fallisce, altrimenti da compilare: in locale il registro non è immodificabile in senso assoluto | «Registra ricerche, export, stampe, modifiche e cancellazioni, non gli elenchi solo visualizzati. Catena di impronte SHA-256 con firma Ed25519: rileva le righe alterate, ma non impedisce di alterarle né si accorge se mancano le ultime (sezione 3). Da valutare con il RPD.» poi «Ancoraggio OpenTimestamps attivo.» o «Ancoraggio OpenTimestamps non attivo.» |
+| Logging completo, immodificabile, di accessi/modifiche/export/cancellazioni | «No» se la verifica della catena fallisce, altrimenti da compilare: in locale il registro non è immodificabile in senso assoluto | «Registra ricerche, export, stampe, modifiche e cancellazioni, non gli elenchi solo visualizzati. Catena di impronte SHA-256 con firma Ed25519: rileva le righe alterate, ma non impedisce di alterarle né si accorge se mancano le ultime (sezione 3). Da valutare con l'RPD.» poi «Ancoraggio OpenTimestamps attivo.» o «Ancoraggio OpenTimestamps non attivo.» |
 | Funzione di cancellazione irreversibile con report finale | «Sì» | «La chiusura dell'anno distrugge la chiave di epoca. Distrutto anche il foglio di recupero, pseudonimi e password dell'anno non si aprono più, nemmeno dai backup. I nomi degli studenti restano fino alla pulizia degli studenti. Verbali di cancellazione prodotti: N.» (chiusure e pulizie degli studenti) |
 | Gestione sub-responsabili e conformità art. 28 GDPR | Da compilare | «Scrinium non invia dati personali a fornitori: il file degli pseudonimi lo trasmette la scuola. Chi installa o assiste per conto della scuola può essere responsabile del trattamento (art. 28).» |
 
 **«2. Dichiarazione del partner tecnologico della scuola (All. §13)».** Prima:
 «Bozza: vale solo se firmata. La rilascia il partner tecnologico della scuola, se
-c'è. Se la scuola ha installato Scrinium da sé, il decreto non dice chi la firma:
-da decidere con il RPD.» Poi la tabella «Oggetto», «Impegno minimo», con i sei
+c'è. Se la scuola ha installato Scrinium in autonomia, il decreto non specifica chi la firma:
+da decidere con l'RPD.» Poi la tabella «Oggetto», «Impegno minimo», con i sei
 oggetti dell'Allegato e il loro testo: «Ruolo privacy», «Separazione dei domini»,
 «Misure di sicurezza», «Sub-responsabili», «Cancellazione / restituzione», «Audit
 e ispezioni». Poi la formula di chiusura dell'Allegato («Il partner tecnologico
@@ -220,8 +220,8 @@ quarta scheda «Fascicolo» (`?scheda=fascicolo`) dopo «Verbale». `h2` «Fasci
 dell'iniziativa». Testo: «L'Allegato tecnico (§6) chiede di avere questi documenti
 prima di avviare l'iniziativa. Il PDF contiene l'elenco dei documenti da
 conservare, la checklist per il DS (§15.3), i docenti autorizzati e la checklist
-da mandare al fornitore dell'IA (§15.5). Scrinium compila ciò che può verificare;
-il resto lo completi e lo firmi tu, con il parere del RPD.» Pulsante «Scarica il
+da trasmettere al fornitore dell'IA (§15.5). Scrinium compila ciò che può verificare;
+il resto lo completi e lo firmi tu, con il parere dell'RPD.» Pulsante «Scarica il
 fascicolo».
 
 **Scheda tecnica.** In `/anno`, dopo «Anni aperti», sezione `h2` «Scheda tecnica»,

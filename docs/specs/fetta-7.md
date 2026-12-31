@@ -251,7 +251,7 @@ La firma è Ed25519, con la chiave `audit/signing`, di
 `"scrinium/integrity-report/v1\n" ‖ data`. Il PDF, «Report di integrità del
 registro», riporta istituzione, data e ora, chi lo ha richiesto, «Esito»
 («Nessuna alterazione rilevata» o «Alterazione rilevata»), «Registro delle
-operazioni» (righe controllate; «Primo punto di rottura: riga n. N»), «Registro
+operazioni» (righe controllate; «Prima riga alterata: n. N»), «Registro
 delle consultazioni» (righe controllate, differenze), «Prove OpenTimestamps»,
 «Limiti» («La verifica rileva le alterazioni, non le impedisce.»), «Impronta dei
 dati» (SHA-256 di `data`), «Firma dell'applicazione» e «Chiave pubblica» in
@@ -299,7 +299,7 @@ browser e mostra «Prima» e «Dopo»; «—» senza dati; «Non più leggibile�
 - `h2` «Verifica»: «Controlla che nessuno abbia modificato o cancellato righe del
   registro.», pulsante «Verifica adesso», durante il lavoro `role="status"`
   «Verifica in corso…». Esito: «Nessuna alterazione rilevata.» (`role="status"`) o
-  «Alterazione rilevata.» (`role="alert"`) con «Primo punto di rottura: riga n.
+  «Alterazione rilevata.» (`role="alert"`) con «Prima riga alterata: n.
   N». Sotto: «Righe controllate: N», «Consultazioni controllate: N» (e
   «Differenze: N»), «Prove OpenTimestamps confermate: N, di cui N controllate su
   Bitcoin». Se ce ne sono di confermate non controllate, e nessuna controllata:
@@ -310,7 +310,7 @@ browser e mostra «Prima» e «Dopo»; «—» senza dati; «Non più leggibile�
 - `h2` «Ancoraggio»: «Ogni giorno Scrinium invia ai server pubblici di
   OpenTimestamps solo l'impronta del registro: nessun nome e nessun dato della
   scuola. Così si può dimostrare a che data esisteva.» Interruttore «Ancora il
-  registro ogni giorno». Per spegnerlo, [conferma](fetta-2.md#conferme)
+  registro ogni giorno». Per disattivarlo, [conferma](fetta-2.md#conferme)
   «Disattiva l'ancoraggio»: «Senza ancoraggio non potrai dimostrare con una prova
   esterna che il registro non è stato riscritto.», pulsante «Disattiva». Con errori:
   «Ultimo invio non riuscito il GG/MM/AAAA, HH:MM: le impronte restano in coda e
@@ -326,6 +326,6 @@ API in `test/api`, unitari di `internal/ots`, unitari web, e2e. Mai richieste a
 Internet: calendari ed explorer finti in locale. Casi obbligatori: più giorni
 senza rete e poi invio di tutta la coda; una riga di audit, una consultazione o
 un'ancora alterate direttamente nel database vengono rilevate; explorer non
-raggiungibile non è una rottura; con l'ancoraggio spento non parte nessuna
+raggiungibile non è una rottura; con l'ancoraggio disattivato non parte nessuna
 richiesta; la verifica funziona dopo la chiusura dell'anno; le note non compaiono
 nel PDF se non richieste.

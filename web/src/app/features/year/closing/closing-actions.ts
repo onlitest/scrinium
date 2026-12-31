@@ -22,7 +22,7 @@ export const CLOSING_OPTIONS: ClosingOption[] = [
       "L'iniziativa passa nel nuovo anno. Gli studenti continuano a usare le utenze di adesso.",
     warning:
       'Il DM 215/2026 chiede pseudonimi diversi ogni anno e la cancellazione a fine anno: scegli ' +
-      'questa strada solo se è necessario, e sentito il RPD. La motivazione finisce nel verbale.',
+      "questa strada solo se è necessario e dopo aver chiesto il parere dell'RPD. La motivazione viene riportata nel verbale.",
   },
   {
     action: 'replace',

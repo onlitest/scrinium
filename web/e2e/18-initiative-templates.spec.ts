@@ -75,7 +75,7 @@ const SYLLABLES = 'Sillabe, 47 caratteri';
 const HEX = 'Esadecimale, 32 caratteri';
 const GUIDE = 'Guida per chi amministra Google Workspace';
 const DPO_NOTICE =
-  'Prima di iniziare valuta con il RPD dove Google tratta i dati: non tutte le edizioni e non tutti i servizi permettono di sceglierlo.';
+  "Prima di iniziare valuta con l'RPD dove Google tratta i dati: non tutte le edizioni e non tutti i servizi permettono di sceglierlo.";
 const UNIT_HINT = 'Deve esistere già in Google, per esempio /IA/Studenti.';
 const LABEL_HINT = 'Questo testo arriva a Google: non scrivere classe, sezione o nomi.';
 const EDIT_NOTE =
@@ -918,7 +918,7 @@ test('the first step of the closing tells the accounts still on Google', async (
   await expect(page.getByText(new RegExp(`${STILL_ACTIVE}:`))).toHaveCount(1);
   await expect(
     page.getByText(
-      'Se non continua nel nuovo anno con gli stessi account, prima di chiudere porta la scadenza a oggi: da domani puoi esportare il file per sospenderli.',
+      'Se non continua nel nuovo anno con gli stessi account, prima di chiudere imposta la scadenza a oggi: da domani puoi esportare il file per sospenderli.',
     ),
   ).toBeVisible();
   // Only the initiatives with a template.

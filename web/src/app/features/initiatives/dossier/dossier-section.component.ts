@@ -13,8 +13,8 @@ import { RecordedPdfComponent } from '../../../shared/recorded-pdf.component';
       <p>
         L'Allegato tecnico (§6) chiede di avere questi documenti prima di avviare l'iniziativa. Il
         PDF contiene l'elenco dei documenti da conservare, la checklist per il DS (§15.3), i docenti
-        autorizzati e la checklist da mandare al fornitore dell'IA (§15.5). Scrinium compila ciò che
-        può verificare; il resto lo completi e lo firmi tu, con il parere del RPD.
+        autorizzati e la checklist da trasmettere al fornitore dell'IA (§15.5). Scrinium compila ciò
+        che può verificare; il resto lo completi e lo firmi tu, con il parere dell'RPD.
       </p>
       <app-recorded-pdf [create]="create" fallbackName="fascicolo.pdf"
         >Scarica il fascicolo</app-recorded-pdf

@@ -21,7 +21,7 @@ import { BrandComponent } from '../../shared/brand.component';
 const EPOCH_KEY_MISMATCH = 'La chiave dei backup non è quella di questo file.';
 
 const ERRORS: Record<string, string> = {
-  backup_invalid: 'Il file non è un backup valido o è rovinato.',
+  backup_invalid: 'Il file non è un backup valido o è danneggiato.',
   backup_too_new:
     "Il backup è stato fatto con una versione più recente di Scrinium: aggiorna l'app.",
   epoch_key_mismatch: EPOCH_KEY_MISMATCH,

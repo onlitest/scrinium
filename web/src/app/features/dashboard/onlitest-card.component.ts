@@ -23,7 +23,7 @@ import { OnlitestCardStore } from './onlitest-card.store';
         <h2 id="dash-onlitest">Conosci Onlitest APS?</h2>
         <p>
           L'associazione che sviluppa Scrinium offre alle scuole anche una piattaforma per creare,
-          somministrare e correggere verifiche online. Se usi Scrinium faccelo sapere: ci aiuta a
+          somministrare e correggere verifiche online. Se usi Scrinium segnalacelo: ci aiuta a
           decidere i prossimi sviluppi.
         </p>
         <div class="links">

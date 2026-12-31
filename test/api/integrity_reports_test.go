@@ -100,7 +100,7 @@ func TestUS30_SignedReport(t *testing.T) {
 			t.Errorf("section %q = %q, want %x", h, sec[h], v)
 		}
 	}
-	d.lacks("Primo punto di rottura")
+	d.lacks("Prima riga alterata")
 
 	f.E.Advance(time.Minute)
 	second := f.C.integrityReport()
@@ -126,7 +126,7 @@ func TestUS30_ReportOfAnAlteration(t *testing.T) {
 		d := f.C.getPDF(integrityReportPath(rep.ID), integrityReportName("2026-12-20"))
 		sec := d.integritySections()
 		wantSection(t, sec, hiOutcome, "Alterazione rilevata")
-		wantSection(t, sec, hiAudit, "Primo punto di rottura: riga n. "+itoa(target))
+		wantSection(t, sec, hiAudit, "Prima riga alterata: n. "+itoa(target))
 		d.lacks("Nessuna alterazione rilevata")
 	})
 }
@@ -149,7 +149,7 @@ func TestUS30_ReportWithProofsAndDifferences(t *testing.T) {
 			t.Errorf("report = %+v, want broken", rep)
 		}
 		wantSection(t, d.integritySections(), hiOutcome, "Alterazione rilevata")
-		d.lacks("Primo punto di rottura") // the chain holds
+		d.lacks("Prima riga alterata") // the chain holds
 	})
 }
 

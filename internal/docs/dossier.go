@@ -35,7 +35,7 @@ type Dossier struct {
 const (
 	dossierUsage = "L'Allegato tecnico (§6) chiede questo fascicolo prima dell'avvio dell'iniziativa. " +
 		"Le risposte «Sì» e «No» sono di Scrinium. Dove si legge «Sì / No» la risposta spetta alla scuola: " +
-		"cerchiala e scrivi l'evidenza. Il fascicolo non sostituisce il parere del RPD."
+		"cerchiala e scrivi l'evidenza. Il fascicolo non sostituisce il parere dell'RPD."
 	teachersText = "Ogni docente in elenco può consultare la tabella di transcodifica solo per questa iniziativa e " +
 		"solo nel periodo indicato."
 	supplierText = "Da compilare e firmare a cura del partner tecnologico IA, insieme alla dichiarazione di " +

@@ -35,7 +35,7 @@ export class GoogleWorkspaceForm implements TemplateForm {
   readonly fields = GoogleFieldsComponent;
   readonly formats = ['syllables', 'hex'] as const;
   readonly notice =
-    'Prima di iniziare valuta con il RPD dove Google tratta i dati: non tutte le edizioni e non tutti i servizi permettono di sceglierlo.';
+    "Prima di iniziare valuta con l'RPD dove Google tratta i dati: non tutte le edizioni e non tutti i servizi permettono di sceglierlo.";
 
   readonly creating: boolean;
   private readonly state = signal<GoogleFields>({ domain: '', ...readGoogleParams({}) });

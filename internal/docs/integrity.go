@@ -70,7 +70,7 @@ func RenderIntegrity(i Integrity) ([]byte, error) {
 	d.row("Esito", styled(outcome, strong))
 	log := []block{text(fmt.Sprintf("Righe controllate: %d", i.RowsChecked))}
 	if i.FirstBrokenSeq != nil {
-		log = append(log, styled(fmt.Sprintf("Primo punto di rottura: riga n. %d", *i.FirstBrokenSeq), strong))
+		log = append(log, styled(fmt.Sprintf("Prima riga alterata: n. %d", *i.FirstBrokenSeq), strong))
 	}
 	d.row("Registro delle operazioni", log...)
 	d.row("Registro delle consultazioni",

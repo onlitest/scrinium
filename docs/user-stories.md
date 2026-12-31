@@ -23,7 +23,7 @@ Regole valide per tutte le storie:
 - [ ] Il database viene creato nella cartella dati dell'utente, non in quella del programma.
 
 **US-02 · Configurare la scuola e il primo DS** — Come DS, al primo avvio voglio inserire codice meccanografico e denominazione e creare il mio account, così che l'app sia pronta all'uso.
-- [ ] Codice meccanografico e denominazione sono obbligatori e finiscono in `SCUOLA`.
+- [ ] Codice meccanografico e denominazione sono obbligatori e vengono salvati in `SCUOLA`.
 - [ ] Il DS sceglie una password (minimo 14 caratteri con maiuscole, minuscole e numeri, verifica di robustezza) e registra l'MFA: passkey via QR come prima scelta, TOTP come alternativa.
 - [ ] Il browser genera la coppia di chiavi del DS; la chiave privata è salvata solo cifrata con la password.
 - [ ] Finché l'MFA non è attivo non si può fare nient'altro.
@@ -57,7 +57,7 @@ Regole valide per tutte le storie:
 **US-08 · Revocare un utente** — Come DS, voglio revocare l'abilitazione o l'intero account di un docente, con effetto immediato.
 - [ ] Le copie avvolte delle chiavi del docente vengono cancellate subito.
 - [ ] L'app propone la rotazione delle chiavi coinvolte (US-11) e spiega perché.
-- [ ] L'account sospeso non può accedere; la revoca e il motivo finiscono in `AUDIT_LOG`.
+- [ ] L'account sospeso non può accedere; la revoca e il motivo vengono riportati in `AUDIT_LOG`.
 
 > Fetta 3: US-04…US-08 sono implementate. Si invita un docente o un altro DS;
 > il codice si attiva dalla pagina `/attiva`. La consegna delle chiavi (US-06)
@@ -78,7 +78,7 @@ Regole valide per tutte le storie:
 - [ ] Da subito il docente non entra più con le vecchie credenziali: sessioni e copie avvolte delle sue chiavi vengono cancellate. L'operazione è rifiutata se toglierebbe l'ultima copia di una chiave.
 - [ ] Il docente sceglie una nuova password e registra di nuovo l'MFA; nel browser nasce una nuova coppia di chiavi.
 - [ ] Username, abilitazioni e storico restano; il DS riconsegna le chiavi dopo il confronto dell'impronta (US-06, US-07).
-- [ ] Generazione del codice e riattivazione finiscono in `AUDIT_LOG`.
+- [ ] Generazione del codice e riattivazione vengono riportati in `AUDIT_LOG`.
 
 > Fetta 6: US-37 nella pagina «Il tuo account», US-38 nella pagina «Utenti» con
 > «Password dimenticata». I backup fatti prima del cambio si aprono ancora con
@@ -253,7 +253,7 @@ Regole valide per tutte le storie:
 
 **US-30 · Verificare l'integrità** — Come DS, voglio verificare con un clic che i log non siano stati alterati.
 - [ ] L'app ricalcola la catena di hash e controlla le prove OpenTimestamps disponibili.
-- [ ] Il risultato indica il primo punto di rottura, se esiste, e produce un report PDF firmato dall'app.
+- [ ] Il risultato indica la prima riga alterata, se esiste, e produce un report PDF firmato dall'app.
 - [ ] La verifica funziona anche sui log degli anni chiusi, il cui contenuto non è più leggibile.
 
 **US-31 · Ancorare i log** — Come sistema, voglio ancorare ogni giorno il digest della catena con OpenTimestamps.
@@ -265,7 +265,7 @@ Regole valide per tutte le storie:
 > consultazioni; la marca temporale qualificata resta alla fase 2. Vedi la
 > [specifica della fetta 7](specs/fetta-7.md).
 
-**US-39 · Scaricare il fascicolo dell'iniziativa** — Come DS, voglio il fascicolo che l'Allegato tecnico chiede prima di avviare un'iniziativa, già compilato dove possibile, così da completarlo e firmarlo con il parere del RPD.
+**US-39 · Scaricare il fascicolo dell'iniziativa** — Come DS, voglio il fascicolo che l'Allegato tecnico chiede prima di avviare un'iniziativa, già compilato dove possibile, così da completarlo e firmarlo con il parere dell'RPD.
 - [ ] Un PDF per iniziativa, dalla sua pagina: documenti da conservare (§6), checklist §15.3, docenti autorizzati e, da staccare, la checklist §15.5 per il fornitore dell'IA.
 - [ ] «Sì» compare solo per ciò che Scrinium garantisce o ha controllato in quel momento; il resto si compila a mano.
 - [ ] Nessun nome di studente e nessuno pseudonimo; la generazione finisce in `AUDIT_LOG`.
@@ -281,8 +281,9 @@ Regole valide per tutte le storie:
 **US-41 · Sapere chi sviluppa Scrinium** — Come utente, voglio sapere chi sviluppa il programma e come scrivergli, così da conoscerne gli altri servizi e contribuire ai prossimi sviluppi.
 - [ ] Versione, licenza, codice sorgente e presentazione di Onlitest APS stanno in una pagina raggiungibile da ogni schermata di lavoro.
 - [ ] Il riquadro nella dashboard si nasconde con un clic e non torna.
-- [ ] Per far sapere che si usa Scrinium si compila un modulo sul sito: l'app non comunica nulla da sola.
+- [ ] Per far sapere che si usa Scrinium si compila un modulo sul sito: l'app non dice chi la usa.
 - [ ] Un errore si segnala per email, senza account, oppure su GitHub; la pagina spiega la differenza e ricorda di non scrivere dati personali.
+- [ ] La pagina dice che il programma è sviluppato con l'aiuto dell'intelligenza artificiale e rivisto da persone.
 
 > Vedi la [specifica](specs/informazioni.md).
 

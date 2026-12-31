@@ -465,8 +465,8 @@ gli stessi testi per docenti e DS. Dice come passare dallo schermo alla persona:
 - Avviso: «Copialo ora: chiusa questa finestra non si potrà rivedere. Se si
   perde, crea un nuovo codice.»
 - `h3` «Che cosa fare adesso» e un elenco numerato:
-  1. «Consegna il codice di persona a Cognome Nome, su un foglio. Non mandarlo
-     per mail o in chat.»
+  1. «Consegna il codice di persona a Cognome Nome, su un foglio. Non inviarlo
+     per email o in chat.»
   2. «Cognome Nome apre Scrinium, sceglie «Ho un codice di attivazione» nella
      pagina di accesso e segue i passi.» Nell'app desktop «apre Scrinium» è «apre
      Scrinium su questo computer».

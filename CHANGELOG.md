@@ -43,6 +43,12 @@ versione e la usa come testo della release.
 - Conferma prima di uscire dalla pagina, o di chiudere l'app, con un foglio di
   recupero non ancora verificato.
 - I nomi delle colonne restano visibili mentre si scorre una tabella.
+- La pagina «Informazioni» dice che Scrinium è sviluppato con l'aiuto
+  dell'intelligenza artificiale e rivisto da persone.
+
+### Modificato
+- Testi più precisi in tutta l'app e nei PDF, per esempio «chiedere il parere
+  dell'RPD» e «prima riga alterata».
 
 ### Corretto
 - Quando le chiavi si richiudono dopo 15 minuti di inattività, Scrinium chiede

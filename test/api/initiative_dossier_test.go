@@ -23,11 +23,11 @@ const (
 const (
 	dossierHowTo = "L'Allegato tecnico (§6) chiede questo fascicolo prima dell'avvio dell'iniziativa. " +
 		"Le risposte «Sì» e «No» sono di Scrinium. Dove si legge «Sì / No» la risposta spetta alla scuola: " +
-		"cerchiala e scrivi l'evidenza. Il fascicolo non sostituisce il parere del RPD."
+		"cerchiala e scrivi l'evidenza. Il fascicolo non sostituisce il parere dell'RPD."
 	// referencesText explains «All.» and «§», in the technical sheet too.
 	referencesText = "All. = Allegato tecnico al DM 215/2026; § indica il paragrafo."
 	teachersIntro  = "Ogni docente in elenco può consultare la tabella di transcodifica solo per questa iniziativa e solo nel periodo indicato."
-	opinionNoted   = "Nel verbale di autorizzazione è annotato il parere del RPD/DPO."
+	opinionNoted   = "Nel verbale di autorizzazione è annotato il parere dell'RPD/DPO."
 	trainingNoted  = "Nel verbale di autorizzazione sono annotate date e note su informativa e formazione."
 )
 
@@ -77,7 +77,7 @@ func principalChecklist(t *testing.T, d *report, ini Initiative, year SchoolYear
 			"Scrinium non ha collegamenti con sistemi IA: verso di loro esce solo un file di pseudonimi scaricato da una persona."},
 		{"Tabella di transcodifica collocata nel registro/anagrafica (Dominio A)", toFill, tableEvidence},
 		{"Dichiarazione del partner tecnologico della scuola acquisita", toFill,
-			"Se la scuola ha installato Scrinium da sé, il decreto non dice chi la firma: da decidere con il RPD."},
+			"Se la scuola ha installato Scrinium in autonomia, il decreto non specifica chi la firma: da decidere con l'RPD."},
 		{"Dichiarazione del partner tecnologico IA acquisita", toFill, "Partner: " + ini.AIPartner + "."},
 		{"Accessi limitati a Dirigente Scolastico e Docenti interessati (ACL nominative)", yes,
 			fmt.Sprintf("Docenti abilitati: %d. Nomi e periodi nella sezione 3.", x.Teachers)},

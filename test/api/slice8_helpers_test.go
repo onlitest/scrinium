@@ -32,7 +32,7 @@ func dossierPath(iniID string) string { return iniPath(iniID) + "/dossier" }
 const noTeachersText = "Nessun docente autorizzato."
 
 // tableEvidence is the evidence on the transcoding table, in both checklists.
-const tableEvidence = "La tabella è in Scrinium, su un'installazione della scuola, in un archivio cifrato (DM 215/2026, art. 6, c. 14). Collocazione da confermare con il RPD."
+const tableEvidence = "La tabella è in Scrinium, su un'installazione della scuola, in un archivio cifrato (DM 215/2026, art. 6, c. 14). Collocazione da confermare con l'RPD."
 
 // ---------------------------------------------------------------------------
 // Documents

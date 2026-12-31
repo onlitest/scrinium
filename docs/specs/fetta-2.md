@@ -478,7 +478,7 @@ classi» e il resto. Le date si mostrano come `GG/MM/AAAA`.
   scelti. Errore del suffisso: «Solo lettere, cifre e i simboli _ . -, con al
   massimo una @ seguita dal dominio; al massimo 64 caratteri.»
 - Sotto ciascuno dei campi «Finalità», «Coorti» e «Descrizione» l'avviso «Non
-  inserire nomi o altri dati personali: questo testo finisce nel verbale.»
+  inserire nomi o altri dati personali: questo testo viene riportato nel verbale.»
 - «Istruzioni per lo studente»: area di testo, in creazione e in modifica, già
   compilata con il testo salvato o, se non c'è, con quello predefinito. Il testo
   [predefinito](#tagliando-anteprima-e-stampa) dipende dall'uso della password
@@ -632,7 +632,8 @@ Il posto delle istruzioni, all'inizio di ogni blocco:
   3. pinza i 4 angoli con i punti dritti e vicini ai bordi; 4. dai i tagliandi
   chiusi a chi li consegna;
 - «In classe: chi consegna»: 5. consegna il tagliando allo studente indicato;
-  6. fagli tagliare la matrice con il nome; 7. ritira la matrice e distruggila,
+  6. chiedi allo studente di tagliare la matrice (la parte a sinistra, con i suoi
+  dati); 7. ritira la matrice e distruggila,
   il resto rimane allo studente; 8. assenti: restituisci il tagliando completo
   al responsabile dell'iniziativa.
 

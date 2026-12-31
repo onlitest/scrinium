@@ -98,7 +98,7 @@ func wantCheck(t *testing.T, checks []docs.Check, text string, answer docs.Answe
 // Evidence with a variable end.
 const (
 	encryptionText = "Nomi degli studenti, pseudonimi e password iniziali sono cifrati con AES-256-GCM. Le chiavi si aprono con la password degli utenti abilitati o con il foglio di recupero. Gli altri dati, anche nei backup, non sono cifrati da Scrinium. "
-	logText        = "Registra ricerche, export, stampe, modifiche e cancellazioni, non gli elenchi solo visualizzati. Catena di impronte SHA-256 con firma Ed25519: rileva le righe alterate, ma non impedisce di alterarle né si accorge se mancano le ultime (sezione 3). Da valutare con il RPD. "
+	logText        = "Registra ricerche, export, stampe, modifiche e cancellazioni, non gli elenchi solo visualizzati. Catena di impronte SHA-256 con firma Ed25519: rileva le righe alterate, ma non impedisce di alterarle né si accorge se mancano le ultime (sezione 3). Da valutare con l'RPD. "
 	anchoringOn    = "Ancoraggio OpenTimestamps attivo."
 	anchoringOff   = "Ancoraggio OpenTimestamps non attivo."
 	accountsEnd    = ". Scrinium non prevede un ruolo ATA. Il docente usa le credenziali delle sole iniziative per cui è abilitato, nel periodo indicato."
@@ -115,7 +115,7 @@ func TestChecklists_EverythingInOrder(t *testing.T) {
 		evidence string
 	}{
 		{purposeEntry, docs.Yes, "La finalità è indicata all'inizio di questo fascicolo e nel verbale di autorizzazione."},
-		{dpiaEntry, docs.ToFill, "Nel verbale di autorizzazione è annotato il parere del RPD/DPO."},
+		{dpiaEntry, docs.ToFill, "Nel verbale di autorizzazione è annotato il parere dell'RPD/DPO."},
 		{separationPrincipal, docs.Yes, "Scrinium non ha collegamenti con sistemi IA: verso di loro esce solo un file di pseudonimi scaricato da una persona."},
 		{partnerEntry, docs.ToFill, "Partner: Fornitore Fittizio Srl."},
 		{accessEntry, docs.Yes, "Docenti abilitati: 4. Nomi e periodi nella sezione 3."},

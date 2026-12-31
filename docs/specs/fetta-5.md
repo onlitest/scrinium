@@ -310,8 +310,8 @@ volta con `h2`; «Indietro» e «Annulla» fino all'ultimo:
    - «Proroga con le stesse credenziali» — «L'iniziativa passa nel nuovo anno.
      Gli studenti continuano a usare le utenze di adesso.» Sotto, sempre
      visibile: «Il DM 215/2026 chiede pseudonimi diversi ogni anno e la
-     cancellazione a fine anno: scegli questa strada solo se è necessario, e
-     sentito il RPD. La motivazione finisce nel verbale.»
+     cancellazione a fine anno: scegli questa strada solo se è necessario e
+     dopo aver chiesto il parere dell'RPD. La motivazione viene riportata nel verbale.»
    - «Proroga con credenziali nuove» — «Parte oggi una nuova iniziativa con gli
      stessi studenti. Dovrai creare le nuove utenze sulla piattaforma e
      consegnare i nuovi fogli.»
@@ -359,7 +359,7 @@ Nella scheda «Verbale» del [dettaglio](fetta-2.md#schede), `h2` «Verbale di
 autorizzazione» e, nella pagina senza dialogo, il modulo: `group` «Per tutta la
 scuola» («RPD/DPO: nome e contatti», «Come informate docenti e studenti») con
 «Valgono per tutte le iniziative.», `group` «Per questa iniziativa»
-(«Informativa e formazione: date e note», «Parere del RPD/DPO o DPIA», «Data di
+(«Informativa e formazione: date e note», «Parere dell'RPD/DPO o DPIA», «Data di
 riesame»), «I campi sono facoltativi: quelli vuoti restano in bianco, da
 compilare a mano.», pulsanti «Salva» (attivo solo se c'è qualcosa da salvare) e
 «Scarica il verbale». Esito `role="status"` «Dati salvati.»

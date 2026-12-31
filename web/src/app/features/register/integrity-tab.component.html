@@ -21,7 +21,7 @@
         <div class="alert" role="alert">
           Alterazione rilevata.
           @if (r.first_broken_seq !== null) {
-            <span>Primo punto di rottura: riga n. {{ r.first_broken_seq }}</span>
+            <span>Prima riga alterata: n. {{ r.first_broken_seq }}</span>
           }
           @if (r.anchors.first_broken_seq !== null) {
             <span>Prova OpenTimestamps non valida: riga n. {{ r.anchors.first_broken_seq }}</span>

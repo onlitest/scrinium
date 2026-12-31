@@ -12,7 +12,7 @@ in modo indipendente, che non faccia uscire dati.
 - Catena di hash SHA-256 con firma applicativa su ogni riga.
 - Digest giornaliero ancorato con **OpenTimestamps**: esce solo un hash; in
   locale l'invio avviene alla prima connessione disponibile. Attivo da subito,
-  il DS può spegnerlo.
+  il DS può disattivarlo.
 - Le prove si controllano con un explorer pubblico o, senza, scaricando il file
   `.ots`.
 - Fase 2: marca temporale qualificata eIDAS (RFC 3161) su richiesta del DS per

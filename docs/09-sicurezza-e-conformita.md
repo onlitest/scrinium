@@ -138,8 +138,9 @@ manuale con lettore di schermo prima della 1.0.
   backup. La rotazione (US-11) protegge i dati da quel momento in poi; i backup
   precedenti vanno cancellati, e l'app lo propone. Le copie fatte altrove non
   sono sotto il controllo di Scrinium.
-- Chi ha il foglio di recupero può prendere il posto del DS: è lo scopo del
-  foglio. L'uso dentro Scrinium resta nel registro e il DS sostituito non riesce più a entrare.
+- Chi ha il foglio di recupero può subentrare al DS: è lo scopo del foglio, e
+  funziona anche se lo possiede una persona non autorizzata. L'uso dentro Scrinium resta nel
+  registro e il DS sostituito non riesce più a entrare.
 - Il blocco è temporaneo: dopo 30 minuti i tentativi possono riprendere. Ogni
   tentativo resta registrato e ogni blocco è segnalato al DS.
 

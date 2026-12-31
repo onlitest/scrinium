@@ -57,7 +57,7 @@ import { GuideLinkComponent } from '../../shared/guide-link.component';
 
 /** Warning under «Finalità», «Coorti» and «Descrizione». */
 export const PERSONAL_DATA_WARNING =
-  'Non inserire nomi o altri dati personali: questo testo finisce nel verbale.';
+  'Non inserire nomi o altri dati personali: questo testo viene riportato nel verbale.';
 
 /** Password of the slip preview; never used for an account. */
 const SAMPLE_PASSWORD = 'Abcd2345Efgh';

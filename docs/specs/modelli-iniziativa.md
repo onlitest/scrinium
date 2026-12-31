@@ -56,7 +56,7 @@ La password iniziale è sempre prevista e la casella non compare. Con il prefiss
 più lungo la parte prima della `@` è di 63 caratteri: Google ne ammette
 [64](https://knowledge.workspace.google.com/admin/users/name-guidelines-for-users-and-groups).
 
-Sopra i pulsanti, un avviso fisso: «Prima di iniziare valuta con il RPD dove Google
+Sopra i pulsanti, un avviso fisso: «Prima di iniziare valuta con l'RPD dove Google
 tratta i dati: non tutte le edizioni e non tutti i servizi permettono di
 sceglierlo.» Il testo resta generico perché le condizioni di Google cambiano; i
 dettagli stanno nella guida.
@@ -176,7 +176,7 @@ con un modello:
   e il link all'iniziativa;
 - con account già esportati e ancora attivi o sospesi: «Account ancora attivi su Google:
   N», il link all'iniziativa e «Se non continua nel nuovo anno con gli stessi account,
-  prima di chiudere porta la scadenza a oggi: da domani puoi esportare il file per
+  prima di chiudere imposta la scadenza a oggi: da domani puoi esportare il file per
   sospenderli.»
 
 **Pulizia degli studenti.** Anche questa cancella le credenziali delle iniziative

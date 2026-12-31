@@ -45,9 +45,12 @@ Per tutti gli utenti con la sessione aperta, anche se aspettano ancora le chiavi
    docenti e studenti senza scopo di lucro. Con la piattaforma Onlitest le scuole
    creano, somministrano e correggono verifiche online, anche come prove comuni
    per più classi.» Link «Onlitest per le scuole».
+
+   Sotto: «Il programma è sviluppato con l'aiuto dell'intelligenza artificiale. Il
+   processo di ingegnerizzazione e il risultato finale sono rivisti da persone.»
 4. **Facci sapere che usi Scrinium.** «Sapere chi usa il programma ci aiuta a
-   decidere su che cosa lavorare nei prossimi sviluppi. Scrinium non ci comunica
-   nulla da solo: se ti va, diccelo tu.» Link «Compila il modulo sul sito» e,
+   decidere su che cosa lavorare nei prossimi sviluppi. Scrinium non ci dice
+   chi lo usa: se vuoi, puoi segnalarcelo.» Link «Compila il modulo sul sito» e,
    sotto, «È breve e si apre nel browser. Non scrivere nomi di studenti né
    pseudonimi.»
 
@@ -56,7 +59,7 @@ Per tutti gli utenti con la sessione aperta, anche se aspettano ancora le chiavi
 Ultimo elemento della dashboard, dopo le schede, per **tutti** gli utenti. Regione
 con titolo `h2` «Conosci Onlitest APS?». Testo: «L'associazione che sviluppa
 Scrinium offre alle scuole anche una piattaforma per creare, somministrare e
-correggere verifiche online. Se usi Scrinium faccelo sapere: ci aiuta a decidere i
+correggere verifiche online. Se usi Scrinium segnalacelo: ci aiuta a decidere i
 prossimi sviluppi.» Link «Scopri di più» a `/informazioni`, link «Facci sapere che
 usi Scrinium» (lo stesso modulo di §2.2), pulsante «Non mostrare più».
 

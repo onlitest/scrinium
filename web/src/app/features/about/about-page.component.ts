@@ -60,12 +60,16 @@ import { ExternalLinkDirective } from '../../shared/external-link.directive';
         online, anche come prove comuni per più classi.
       </p>
       <p><a appExternalLink [href]="schools">Onlitest per le scuole</a></p>
+      <p>
+        Il programma è sviluppato con l'aiuto dell'intelligenza artificiale. Il processo di
+        ingegnerizzazione e il risultato finale sono rivisti da persone.
+      </p>
     </section>
     <section class="card" aria-labelledby="about-contact">
       <h2 id="about-contact">Facci sapere che usi Scrinium</h2>
       <p>
         Sapere chi usa il programma ci aiuta a decidere su che cosa lavorare nei prossimi sviluppi.
-        Scrinium non ci comunica nulla da solo: se ti va, diccelo tu.
+        Scrinium non ci dice chi lo usa: se vuoi, puoi segnalarcelo.
       </p>
       <p><a appExternalLink [href]="usage">Compila il modulo sul sito</a></p>
       <p class="hint">

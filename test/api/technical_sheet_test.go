@@ -26,7 +26,7 @@ const (
 	sheetHowTo  = "Vale per tutte le iniziative della scuola. Le risposte «Sì» e «No» sono di Scrinium e riguardano " +
 		"solo questa installazione. Dove si legge «Sì / No» la risposta va cerchiata a mano, con l'evidenza."
 	draftText = "Bozza: vale solo se firmata. La rilascia il partner tecnologico della scuola, se c'è. " +
-		"Se la scuola ha installato Scrinium da sé, il decreto non dice chi la firma: da decidere con il RPD."
+		"Se la scuola ha installato Scrinium in autonomia, il decreto non specifica chi la firma: da decidere con l'RPD."
 )
 
 // limitTexts are the sentences that §2.5 fixes for the limits.
@@ -76,7 +76,7 @@ func technicalChecklist(t *testing.T, x sheetFacts) []entry {
 		{"Cifratura a riposo o misure equivalenti per tabella e backup", yes,
 			"Nomi degli studenti, pseudonimi e password iniziali sono cifrati con AES-256-GCM. Le chiavi si aprono con la password degli utenti abilitati o con il foglio di recupero. Gli altri dati, anche nei backup, non sono cifrati da Scrinium. " + backup},
 		{"Logging completo, immodificabile, di accessi/modifiche/export/cancellazioni", log,
-			"Registra ricerche, export, stampe, modifiche e cancellazioni, non gli elenchi solo visualizzati. Catena di impronte SHA-256 con firma Ed25519: rileva le righe alterate, ma non impedisce di alterarle né si accorge se mancano le ultime (sezione 3). Da valutare con il RPD. " + anchoring},
+			"Registra ricerche, export, stampe, modifiche e cancellazioni, non gli elenchi solo visualizzati. Catena di impronte SHA-256 con firma Ed25519: rileva le righe alterate, ma non impedisce di alterarle né si accorge se mancano le ultime (sezione 3). Da valutare con l'RPD. " + anchoring},
 		{"Funzione di cancellazione irreversibile con report finale", yes,
 			fmt.Sprintf("La chiusura dell'anno distrugge la chiave di epoca. Distrutto anche il foglio di recupero, pseudonimi e password dell'anno non si aprono più, nemmeno dai backup. I nomi degli studenti restano fino alla pulizia degli studenti. Verbali di cancellazione prodotti: %d.", x.Reports)},
 		{"Gestione sub-responsabili e conformità art. 28 GDPR", toFill,

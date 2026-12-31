@@ -21,7 +21,7 @@ const (
 	sheetUsage = "Vale per tutte le iniziative della scuola. Le risposte «Sì» e «No» sono di Scrinium e riguardano " +
 		"solo questa installazione. Dove si legge «Sì / No» la risposta va cerchiata a mano, con l'evidenza."
 	declarationDraft = "Bozza: vale solo se firmata. La rilascia il partner tecnologico della scuola, se c'è. Se la " +
-		"scuola ha installato Scrinium da sé, il decreto non dice chi la firma: da decidere con il RPD."
+		"scuola ha installato Scrinium in autonomia, il decreto non specifica chi la firma: da decidere con l'RPD."
 	// declarationClosing is the closing formula of annex §13.
 	declarationClosing = "Il partner tecnologico della scuola dichiara che le misure tecniche e organizzative " +
 		"implementate per la gestione delle utenze pseudonimizzate e della tabella di transcodifica, inclusa la " +

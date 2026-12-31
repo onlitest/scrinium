@@ -59,11 +59,12 @@ const PAGE_TEXTS = [
   'Se qualcosa non funziona, puoi dircelo in due modi.',
   'Non scrivere nomi di studenti o docenti, pseudonimi né password, nemmeno nelle immagini.',
   'Scrinium è un progetto di Onlitest APS, associazione di docenti e studenti senza scopo di lucro. Con la piattaforma Onlitest le scuole creano, somministrano e correggono verifiche online, anche come prove comuni per più classi.',
-  'Sapere chi usa il programma ci aiuta a decidere su che cosa lavorare nei prossimi sviluppi. Scrinium non ci comunica nulla da solo: se ti va, diccelo tu.',
+  "Il programma è sviluppato con l'aiuto dell'intelligenza artificiale. Il processo di ingegnerizzazione e il risultato finale sono rivisti da persone.",
+  'Sapere chi usa il programma ci aiuta a decidere su che cosa lavorare nei prossimi sviluppi. Scrinium non ci dice chi lo usa: se vuoi, puoi segnalarcelo.',
   'È breve e si apre nel browser. Non scrivere nomi di studenti né pseudonimi.',
 ];
 const CARD_TEXT =
-  "L'associazione che sviluppa Scrinium offre alle scuole anche una piattaforma per creare, somministrare e correggere verifiche online. Se usi Scrinium faccelo sapere: ci aiuta a decidere i prossimi sviluppi.";
+  "L'associazione che sviluppa Scrinium offre alle scuole anche una piattaforma per creare, somministrare e correggere verifiche online. Se usi Scrinium segnalacelo: ci aiuta a decidere i prossimi sviluppi.";
 const SCHOOL_PANEL = 'Scuola e anno scolastico';
 const PEOPLE_PANEL = 'Persone';
 const PANELS = [SCHOOL_PANEL, PEOPLE_PANEL, 'Iniziative IA', 'Ricerca pseudonimo'];

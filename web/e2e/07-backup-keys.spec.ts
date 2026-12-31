@@ -277,7 +277,7 @@ test('changing the registry key keeps every student readable (US-11)', async () 
   const { dialog, records } = await changeKey(REGISTRY, REGISTRY_ROTATE);
   expect(records).toBe(STUDENTS);
   const files = listBackups();
-  await button(dialog, 'Tienili').click();
+  await button(dialog, 'Conserva i backup').click();
   await expect(dialog).toBeHidden();
   expect(listBackups()).toEqual(files);
   await expect(keyRow(REGISTRY)).not.toContainText('Consigliata');

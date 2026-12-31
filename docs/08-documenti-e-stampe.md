@@ -16,7 +16,7 @@ delle credenziali.
 | Verbale di autorizzazione dell'iniziativa | All. §15.1 | Dati dell'iniziativa (nome, sistema e partner IA, finalità, coorti senza dettagli identificativi, periodo) ed elenco dei docenti abilitati; RPD/DPO, informativa e riesame facoltativi: se vuoti, righe da compilare a mano | DS | US-17 |
 | Registro delle consultazioni | All. §15.2 | Righe di `consultation` filtrate, in orizzontale, al massimo 5000; mai nomi di studenti né pseudonimi. Le note solo a scelta del DS, con avviso | DS | US-29 |
 | Elenco dei docenti autorizzati | All. §6 | Sezione del fascicolo dell'iniziativa, da `initiative_grant`: docente, periodo, autorizzato da, ultimo riesame | DS | US-07, US-39 |
-| Report di integrità dei log | — | Esito della verifica, primo punto di rottura, prove OTS; impronta dei dati, firma Ed25519 dell'app e chiave pubblica | DS | US-30 |
+| Report di integrità dei log | — | Esito della verifica, prima riga alterata, prove OTS; impronta dei dati, firma Ed25519 dell'app e chiave pubblica | DS | US-30 |
 | Verbale di pulizia studenti | — | Numero di studenti, data, esecutore; senza nomi | DS | US-15 |
 | Verbale di cancellazione | All. §12 | Data, oggetto, numero di credenziali distrutte, esito, esecutore, digest dei log e prova OpenTimestamps; senza nomi né pseudonimi | DS | US-36 |
 | Foglio di recupero | — | QR e parole BIP-39 della chiave di recupero e della chiave di epoca, codice di controllo, istruzioni di custodia. Nella fetta 1 è un'anteprima HTML stampata con `window.print()`, non un PDF del server | DS | US-10 |
@@ -51,7 +51,7 @@ Chi fa che cosa:
 
 1. Il responsabile dell'iniziativa taglia, piega e pinza i tagliandi, poi li dà
    chiusi ai docenti che li consegnano.
-2. Chi consegna dà il tagliando allo studente, gli fa tagliare la matrice, la
+2. Chi consegna dà il tagliando allo studente, gli chiede di tagliare la matrice, la
    ritira e la distrugge. Il resto rimane allo studente.
 3. I tagliandi degli assenti tornano completi al responsabile dell'iniziativa.
 
@@ -121,12 +121,12 @@ di ogni iniziativa**. Scrinium genera ciò che può:
 resto è «Sì / No» da cerchiare. Le rotte esposte si confrontano con l'elenco
 approvato (`api/allowed_routes.txt`) e si elencano solo se il controllo fallisce.
 
-> Se la scuola installa Scrinium da sé non c'è un partner tecnologico, e il
-> decreto non dice chi firma la dichiarazione del §13: lo decide la scuola.
+> Se la scuola installa Scrinium in autonomia non c'è un partner tecnologico, e il
+> decreto non specifica chi firma la dichiarazione del §13: lo decide la scuola.
 
 Restano alla scuola la valutazione di maturità del deployer, la DPIA e
 l'informativa agli utenti. I PDF non si conservano nell'app: si rigenerano quando
-serve e ogni download finisce nel registro. Il report del test di
+serve e ogni download viene riportato nel registro. Il report del test di
 non-ricongiungimento e la SBOM restano artefatti della pipeline
 ([11](11-repository-ci-e-rilascio.md)). Regole complete nella
 [specifica della fetta 8](specs/fetta-8.md).

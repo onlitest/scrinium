@@ -163,7 +163,7 @@ async function expectActivationSteps(name: string): Promise<void> {
     dialog.getByRole('heading', { level: 3, name: 'Che cosa fare adesso', exact: true }),
   ).toBeVisible();
   await expect(dialog.locator('ol').getByRole('listitem')).toHaveText([
-    `Consegna il codice di persona a ${name}, su un foglio. Non mandarlo per mail o in chat.`,
+    `Consegna il codice di persona a ${name}, su un foglio. Non inviarlo per email o in chat.`,
     `${name} apre Scrinium, sceglie «Ho un codice di attivazione» nella pagina di accesso e segue i passi.`,
     "Alla fine ti comunica l'impronta della sua chiave. Premi «Consegna le chiavi» in questa pagina e confrontala: fino ad allora non vede i dati.",
   ]);

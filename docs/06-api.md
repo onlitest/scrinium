@@ -198,7 +198,7 @@ invitato si attiva con le rotte `activation/*` della fetta 1.
 | `GET /api/v1/school-years/{school_year_id}/audit-key` | 🔐 | DS | Chiave di audit dell'anno: il browser decifra note e valori | US-29 |
 | `POST /api/v1/consultations/export` | 🔐 | DS | PDF §15.2, al massimo 5000 righe; registrato prima della risposta | US-29 |
 | `GET /api/v1/audit/integrity-reports`, `POST …`, `GET …/{report_id}/pdf` | | DS | Report di integrità firmati | US-30 |
-| `GET /api/v1/audit/anchoring`, `PUT …` | | DS | Stato dell'ancoraggio, acceso o spento | US-31 |
+| `GET /api/v1/audit/anchoring`, `PUT …` | | DS | Stato dell'ancoraggio, attivo o disattivato | US-31 |
 | `GET /api/v1/audit/anchors`, `GET …/{anchor_id}/proof` | | DS | Ancore e prova `.ots` da scaricare | US-31 |
 
 `POST /api/v1/audit/verify`, dalla fetta 1, ora controlla anche consultazioni e

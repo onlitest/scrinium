@@ -30,7 +30,7 @@ var limits = []docs.Statement{
 		"accorgersene, non lo impedisce. Se mancano le ultime righe la verifica non se ne accorge: conserva altrove i " +
 		"report di integrità e le prove."},
 	{Label: "Password e foglio", Text: "La protezione dipende dalla robustezza delle password e dalla custodia del " +
-		"foglio di recupero. Chi ha il foglio può prendere il posto del DS; l'uso dentro Scrinium resta nel registro."},
+		"foglio di recupero. Chi ha il foglio può subentrare al DS senza autorizzazione; l'uso dentro Scrinium resta nel registro."},
 	{Label: "Computer compromesso", Text: "Un programma malevolo sul computer di un utente collegato può leggere ciò che " +
 		"l'utente vede."},
 	{Label: "Docente revocato", Text: "Chi avesse conservato una copia di una chiave potrebbe usarla su dati ottenuti " +
@@ -38,6 +38,6 @@ var limits = []docs.Statement{
 		"backup precedenti."},
 	{Label: "Blocco temporaneo", Text: "Dopo 30 minuti i tentativi di accesso possono riprendere. Ogni tentativo resta " +
 		"registrato e ogni blocco è segnalato al DS."},
-	{Label: "Chiave di epoca", Text: "Il computer o il server su cui gira Scrinium conosce la chiave di epoca finché " +
+	{Label: "Chiave di epoca", Text: "Il computer o il server su cui è in esecuzione Scrinium conosce la chiave di epoca finché " +
 		"l'anno è aperto. Da sola non basta a leggere nomi e pseudonimi."},
 }
