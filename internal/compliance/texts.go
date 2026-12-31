@@ -66,6 +66,11 @@ var limits = []docs.Statement{
 		"copia di una chiave di cifratura potrebbe utilizzarla su dati ottenuti con altri mezzi, per esempio " +
 		"un backup precedente. Dopo una revoca si raccomanda di sostituire le chiavi e cancellare i backup " +
 		"precedenti."},
+	{Label: "Backup precedenti", Text: "Un backup è una copia dei dati a una certa data: le cancellazioni successive in Scrinium non lo " +
+		"modificano. Con la password che un utente abilitato usava a quella data, un backup consente di " +
+		"leggere i nomi degli studenti anche dopo la loro cancellazione. Dopo la chiusura dell'anno, " +
+		"pseudonimi e password iniziali restano leggibili solo con il foglio di recupero di quell'anno, " +
+		"finché non viene distrutto. I backup non più necessari vanno cancellati."},
 	{Label: "Blocco temporaneo dell'account", Text: "L'account di un utente si blocca per 30 minuti dopo 5 accessi falliti in 10 minuti (password o " +
 		"codice di verifica errati) o dopo 5 ricerche non consentite in 10 minuti. Al termine sono possibili " +
 		"nuovi tentativi: il blocco rallenta chi prova a indovinare le credenziali, ma non lo esclude " +
