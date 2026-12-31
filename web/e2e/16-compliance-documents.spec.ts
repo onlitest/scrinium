@@ -1,4 +1,11 @@
-import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  test,
+  type BrowserContext,
+  type Locator,
+  type Page,
+  type Request,
+} from '@playwright/test';
 import { enableTeacher } from './helpers/account';
 import { PRINCIPAL, expectShell, selectOptionMatching, unlock } from './helpers/app';
 import {
@@ -13,7 +20,27 @@ import {
   verifyShownSheet,
 } from './helpers/compliance';
 import { stepUpIfAsked, todayRome } from './helpers/initiatives';
+import {
+  MANAGEMENT_OPERATION,
+  NO_PARTNER,
+  PARTNER_FIELDS,
+  REQUIRED_FIELD,
+  WRONG_EMAIL,
+  WRONG_TAX_CODE,
+  expectLoadFailureThenRetry,
+  expectManagement,
+  expectPartner,
+  expectPartnerError,
+  expectSheetState,
+  fillPartner,
+  managementOption,
+  partnerField,
+  saveButton,
+  saveManagement,
+  type Partner,
+} from './helpers/management';
 import { bodyRows, cellUnder, filterSelect, openRegister, tableWith } from './helpers/register';
+import { expectRequiredFields } from './helpers/required';
 import { startServer, type ServerProcess } from './helpers/server';
 import { initiativeTabs, openTab } from './helpers/tabs';
 import {
@@ -61,6 +88,13 @@ const TEACHER = new StaffAccount(
   'p.moretti',
   'Lampada verde sopra 3 tavoli tondi',
 );
+const PARTNER: Partner = {
+  name: 'Assistenza Fittizia Srl',
+  taxCode: 'IT00000000000',
+  address: 'Via Inventata 1, 00100 Roma',
+  representative: 'Ildefonso Perlotti',
+  email: 'pec@assistenza.example',
+};
 const SCIENCE = 'Tutor di scienze';
 const ENGLISH = 'Tutor di inglese';
 /** The spec does not say how the spaces of the name are written in the file name. */
@@ -93,6 +127,13 @@ const button = (scope: Page | Locator, name: string) =>
   scope.getByRole('button', { name, exact: true });
 /** The day in the name is today's; read when used, in case midnight passes. */
 const sheetPdf = () => new RegExp(`^scheda-tecnica-${todayRome()}\\.pdf$`);
+
+/** /anno as the server knows it: nothing is left of what was typed. */
+async function reloadYearPage(): Promise<void> {
+  await ds.reload();
+  await unlock(ds, DS.password);
+  await openSection(ds, YEAR_PAGE);
+}
 
 /** Closes a year, and with it the initiatives that go beyond its end. */
 async function closeYear(label: string, initiatives: string[] = []): Promise<void> {
@@ -137,14 +178,91 @@ test('a dossier that fails says so and can be tried again', async () => {
 
 // ---------- technical sheet ----------
 
-test('the technical sheet comes after the open years (US-40)', async () => {
+test('the technical sheet waits for who manages Scrinium (US-40)', async () => {
   await openSection(ds, YEAR_PAGE);
-  await expectDocument(ds, TECHNICAL_SHEET);
+  await expectDocument(ds, TECHNICAL_SHEET, false);
   const headings = (await ds.getByRole('heading', { level: 2 }).allInnerTexts()).map((s) =>
     s.trim(),
   );
   expect(headings[headings.indexOf('Anni aperti') + 1]).toBe(TECHNICAL_SHEET.heading);
+  await expectManagement(ds, null);
+  await expectSheetState(ds, 'unset');
+});
+
+test('the school manages Scrinium', async () => {
+  await managementOption(ds, 'school').check();
+  await expectManagement(ds, 'school');
+  await expectSheetState(ds, 'unsaved');
+  await saveManagement(ds);
   await downloadDocument(ds, TECHNICAL_SHEET, sheetPdf());
+});
+
+test('the details of a partner are all required and checked', async () => {
+  await managementOption(ds, 'partner').check();
+  await expectManagement(ds, 'partner');
+  await expectRequiredFields(ds, Object.values(PARTNER_FIELDS));
+  await expectSheetState(ds, 'unsaved');
+
+  const sent: string[] = [];
+  const count = (r: Request) => {
+    if (r.method() === 'PUT') sent.push(r.url());
+  };
+  ds.on('request', count);
+  try {
+    await saveButton(ds).click();
+    await expect(ds.getByText(REQUIRED_FIELD, { exact: true })).toHaveCount(5);
+    for (const name of Object.values(PARTNER_FIELDS)) {
+      await expect(ds.getByLabel(name, { exact: true })).toHaveAttribute('aria-invalid', 'true');
+    }
+    await fillPartner(ds, PARTNER);
+    for (const [name, wrong, message] of [
+      ['taxCode', '1234567', WRONG_TAX_CODE],
+      ['taxCode', 'IT-0000000000', WRONG_TAX_CODE],
+      ['email', 'assistenza.example', WRONG_EMAIL],
+    ] as const) {
+      await expectPartnerError(ds, name, wrong, message);
+      await partnerField(ds, name).fill(PARTNER[name]);
+    }
+    expect(sent, 'invalid details sent to the server').toEqual([]);
+  } finally {
+    ds.off('request', count);
+  }
+});
+
+test('the partner is saved, and is still there after a reload', async () => {
+  await fillPartner(ds, { ...PARTNER, name: ` ${PARTNER.name} `, taxCode: 'it 000 000 00 000' });
+  await saveManagement(ds);
+  await reloadYearPage();
+  await expectManagement(ds, 'partner');
+  await expectPartner(ds, PARTNER);
+  await expectSheetState(ds, 'saved');
+  await downloadDocument(ds, TECHNICAL_SHEET, sheetPdf());
+
+  // The sheet would not have what is on screen until it is saved.
+  await partnerField(ds, 'address').fill('Via Inventata 2, 00100 Roma');
+  await expectSheetState(ds, 'unsaved');
+  await partnerField(ds, 'address').fill(PARTNER.address);
+  await expectSheetState(ds, 'saved');
+});
+
+test('back to the school, the details of the partner are gone', async () => {
+  await managementOption(ds, 'school').check();
+  await expectSheetState(ds, 'unsaved');
+  await saveManagement(ds);
+  await reloadYearPage();
+  await expectManagement(ds, 'school');
+  await expectSheetState(ds, 'saved');
+  await managementOption(ds, 'partner').check();
+  await expectPartner(ds, NO_PARTNER);
+  await managementOption(ds, 'school').check();
+  await expectSheetState(ds, 'saved');
+});
+
+test('who manages Scrinium that cannot be read can be tried again', async () => {
+  await openSection(ds, 'Studenti e classi');
+  await expectLoadFailureThenRetry(ds, () => openSection(ds, YEAR_PAGE));
+  await expectManagement(ds, 'school');
+  await expectSheetState(ds, 'saved');
 });
 
 test('a technical sheet that fails says so and can be tried again', async () => {
@@ -164,14 +282,21 @@ test('the downloads are in the register, each with its type', async () => {
   const sheets = named(TECHNICAL_SHEET.operation);
   // The failed requests never reached the server.
   await expect(dossiers).toHaveCount(3);
-  await expect(sheets).toHaveCount(2);
-  for (const row of [...(await dossiers.all()), ...(await sheets.all())]) {
+  await expect(sheets).toHaveCount(3);
+  // The school, the partner and the school again.
+  const changes = named(MANAGEMENT_OPERATION);
+  await expect(changes).toHaveCount(3);
+  for (const row of [
+    ...(await dossiers.all()),
+    ...(await sheets.all()),
+    ...(await changes.all()),
+  ]) {
     await expect(await cellUnder(table, row, 'Utente')).toContainText(DS.fullName);
   }
 
   await selectOptionMatching(filterSelect(panel, 'Tipo'), new RegExp(`^${TECHNICAL_SHEET.type}$`));
-  await expect(rows).toHaveCount(2);
-  await expect(sheets).toHaveCount(2);
+  await expect(rows).toHaveCount(3);
+  await expect(sheets).toHaveCount(3);
 
   // The dossiers are with the other operations on the initiatives.
   await selectOptionMatching(filterSelect(panel, 'Tipo'), new RegExp(`^${DOSSIER.type}$`));

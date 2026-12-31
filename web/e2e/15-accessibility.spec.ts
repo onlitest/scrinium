@@ -22,6 +22,7 @@ import { showNewYearSheet, verifyShownSheet } from './helpers/compliance';
 import { CONFIRM, confirmAction, expectConfirmation } from './helpers/confirmations';
 import { stepUpIfAsked, todayRome } from './helpers/initiatives';
 import { KEYS_PAGE, REGISTRY_KEY, answerTo, keyRow, openKeyChange } from './helpers/keys';
+import { managementOption, saveButton } from './helpers/management';
 import { FakeOts } from './helpers/ots';
 import {
   ANCHORING_FAILED,
@@ -516,6 +517,10 @@ test('the pages of the principal: register, year, backups', async () => {
   await openSection(ds, YEAR_PAGE);
   await expect(openYearRow(ds, OLD)).toHaveCount(1);
   await expectAccessible(ds, 'anno scolastico');
+  await managementOption(ds, 'partner').check();
+  await saveButton(ds).click();
+  await expect(ds.getByText('Campo obbligatorio.', { exact: true })).toHaveCount(5);
+  await expectAccessible(ds, 'anno scolastico, partner tecnologico con errori');
   await openSection(ds, KEYS_PAGE);
   await expect(keyRow(ds, REGISTRY_KEY)).toBeVisible();
   await expectAccessible(ds, 'backup e chiavi');

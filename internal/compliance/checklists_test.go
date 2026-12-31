@@ -21,6 +21,7 @@ const (
 	purposeEntry        = "Finalità dell'iniziativa IA definita e documentata"
 	dpiaEntry           = "DPIA effettuata (con RPD/DPO)"
 	partnerEntry        = "Dichiarazione del partner tecnologico IA acquisita"
+	schoolPartnerEntry  = "Dichiarazione del partner tecnologico della scuola acquisita"
 	suppliersEntry      = "Gestione sub-responsabili e conformità art. 28 GDPR"
 	accessEntry         = "Accessi limitati a Dirigente Scolastico e Docenti interessati (ACL nominative)"
 	informedEntry       = "Docenti informati sui prompt non identificativi"
@@ -39,7 +40,7 @@ var byHand = []string{
 	"Verifica esclusione pratiche vietate e usi ad alto rischio non autorizzati",
 	dpiaEntry,
 	"Tabella di transcodifica collocata nel registro/anagrafica (Dominio A)",
-	"Dichiarazione del partner tecnologico della scuola acquisita",
+	schoolPartnerEntry,
 	partnerEntry,
 	informedEntry,
 	"Studenti sensibilizzati sul divieto di inserire dati personali",
@@ -47,15 +48,24 @@ var byHand = []string{
 	suppliersEntry,
 }
 
-// goodFacts is an installation where every check passes.
+// goodFacts is an installation where every check passes, managed by the school.
 func goodFacts() facts {
 	backup := time.Date(2027, 1, 14, 23, 30, 0, 0, time.UTC) // the 15th in Rome
 	return facts{
 		version: "1.2.3", principals: 1, teachers: 3,
 		log:       audit.Report{OK: true, RowsChecked: 42},
 		anchoring: true, lastBackup: &backup, deletions: 5,
-		routes: []string{"GET /api/v1/health", "* /*"},
+		routes:    []string{"GET /api/v1/health", "* /*"},
+		managedBy: "school",
 	}
+}
+
+// partnerFacts is the same installation, managed by a partner.
+func partnerFacts() facts {
+	f := goodFacts()
+	f.managedBy, f.partner = "partner", docs.Partner{Name: "Assistenza Fittizia Srl", TaxCode: "IT00000000000",
+		Address: "Via Inventata 1, 00100 Roma", Representative: "Ildefonso Perlotti", Email: "pec@assistenza.example"}
+	return f
 }
 
 func goodInitiative() initiativeFacts {
@@ -126,10 +136,35 @@ func TestChecklists_EverythingInOrder(t *testing.T) {
 		{noRejoining, docs.Yes, "Rotte controllate: 2, tutte nell'elenco approvato della versione 1.2.3."},
 		{encryptionEntry, docs.Yes, encryptionText + "Ultimo backup: 15/01/2027."},
 		{logTechnical, docs.ToFill, logText + anchoringOn},
-		{suppliersEntry, docs.ToFill, "Scrinium non invia dati personali a fornitori: il file degli pseudonimi lo trasmette la scuola. Chi installa o assiste per conto della scuola può essere responsabile del trattamento (art. 28)."},
 		{deletionEntry, docs.Yes, "La chiusura dell'anno distrugge la chiave di epoca. Distrutto anche il foglio di recupero, pseudonimi e password dell'anno non si aprono più, nemmeno dai backup. I nomi degli studenti restano fino alla pulizia degli studenti. Verbali di cancellazione prodotti: 5."},
 	} {
 		wantCheck(t, allChecks(f, i), c.text, c.answer, c.evidence)
+	}
+}
+
+// Two entries depend on who manages Scrinium. The technical sheet, and so the
+// entry on the suppliers, does not exist until somebody says it.
+func TestChecklists_Management(t *testing.T) {
+	const noSupplier = "Scrinium non invia dati personali a fornitori: il file degli pseudonimi lo trasmette la scuola. "
+	unset := goodFacts()
+	unset.managedBy = ""
+	for _, c := range []struct {
+		name                   string
+		f                      facts
+		declaration, suppliers string
+	}{
+		{"unset", unset, "Indica chi gestisce Scrinium in «Anno scolastico», «Scheda tecnica».", ""},
+		{"school", goodFacts(), "La scuola gestisce Scrinium direttamente: firma un'auto-attestazione, acquisito il parere dell'RPD.",
+			noSupplier + "La scuola gestisce Scrinium direttamente, senza un responsabile esterno."},
+		{"partner", partnerFacts(), "Partner: Assistenza Fittizia Srl.",
+			noSupplier + "Partner tecnologico della scuola: Assistenza Fittizia Srl. La designazione a responsabile del trattamento (art. 28) e gli eventuali sub-responsabili vanno verificati dalla scuola."},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			wantCheck(t, principalChecks(c.f, goodInitiative()), schoolPartnerEntry, docs.ToFill, c.declaration)
+			if c.suppliers != "" {
+				wantCheck(t, technicalChecks(c.f), suppliersEntry, docs.ToFill, c.suppliers)
+			}
+		})
 	}
 }
 
@@ -197,7 +232,7 @@ func TestChecklists_EntriesByHandAreNeverAnswered(t *testing.T) {
 	bad.log = audit.Report{FirstBrokenSeq: 1}
 	external := goodFacts()
 	external.externalIdP, external.desktop = true, true
-	for name, f := range map[string]facts{"zero": {}, "good": goodFacts(), "bad": bad, "external": external} {
+	for name, f := range map[string]facts{"zero": {}, "good": goodFacts(), "partner": partnerFacts(), "bad": bad, "external": external} {
 		for _, i := range []initiativeFacts{{}, goodInitiative()} {
 			for _, text := range byHand {
 				if c := find(t, allChecks(f, i), text); c.Answer != docs.ToFill {
@@ -225,7 +260,7 @@ func TestChecklists_ZeroFacts(t *testing.T) {
 
 // Scrinium does not know what the school has signed and filed.
 func TestDossierDocuments(t *testing.T) {
-	list := dossierDocuments("Fornitore Fittizio Srl")
+	list := dossierDocuments(goodFacts(), "Fornitore Fittizio Srl")
 	want := []string{
 		"Verbale di autorizzazione dell'iniziativa IA", "Valutazione di maturità del deployer", "Formazione e informativa agli utenti",
 		"DPIA", "Elenco docenti autorizzati", "Dichiarazione del partner tecnologico della scuola",
@@ -241,6 +276,24 @@ func TestDossierDocuments(t *testing.T) {
 	}
 	wantCheck(t, list, "Dichiarazione del partner tecnologico IA", docs.ToFill,
 		"Partner tecnologico IA: Fornitore Fittizio Srl (All. §14). Con la checklist allegata a questo fascicolo.")
+}
+
+// The declaration to keep depends on who manages Scrinium.
+func TestDossierDocuments_Management(t *testing.T) {
+	const draft = "Bozza da Scrinium: «Anno scolastico», «Scheda tecnica»."
+	for _, c := range []struct {
+		name     string
+		f        facts
+		evidence string
+	}{
+		{"unset", facts{}, "Partner tecnologico della scuola. " + draft},
+		{"school", goodFacts(), "La scuola gestisce Scrinium direttamente: al suo posto, l'auto-attestazione firmata dal Dirigente Scolastico. " + draft},
+		{"partner", partnerFacts(), "Assistenza Fittizia Srl. " + draft},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			wantCheck(t, dossierDocuments(c.f, "Fornitore Fittizio Srl"), "Dichiarazione del partner tecnologico della scuola", docs.ToFill, c.evidence)
+		})
+	}
 }
 
 // The checklist of the supplier is blank: the wording is tested in test/api.

@@ -239,14 +239,19 @@ scuola (All. §13)». Nell'ordine:
    articoli 24 e 32 del Regolamento (UE) 2016/679.»;
 4. «Attestazione», «Il Dirigente Scolastico», data e firma.
 
-**«3. Limiti dichiarati».** Tabella «Limite», «Che cosa significa»: un punto per
-ciascuno dei [limiti dichiarati](../09-sicurezza-e-conformita.md#limiti-dichiarati),
-in parole semplici (quello sui vecchi backup è già nella checklist, voci sulla
-cifratura e sulla cancellazione); più: il server applica lo strato di epoca e ne conosce la
-chiave finché l'anno è aperto («Da sola non basta a leggere nomi e pseudonimi.»).
-«Registro in locale» dice anche «Se mancano le ultime righe la verifica non se ne
-accorge: conserva altrove i report di integrità e le prove.»; «Password e foglio»
-che l'uso del foglio «dentro Scrinium resta nel registro». Il decreto non li chiede: servono a chi firma.
+**«3. Limiti dichiarati».** Tabella «Limite», «Che cosa significa», dai
+[limiti dichiarati](../09-sicurezza-e-conformita.md#limiti-dichiarati). Il decreto
+non li chiede: servono a chi firma. Chi legge può non conoscere Scrinium, quindi
+ogni voce spiega i termini che usa:
+
+| Limite | Testo |
+|---|---|
+| Registro delle operazioni | «Scrinium annota in un registro ricerche, export, stampe, modifiche e cancellazioni. Chi dispone dei privilegi di amministratore sul computer può modificarne i file. La verifica di integrità rileva l'alterazione delle singole righe, ma non la impedisce, e non rileva la rimozione delle righe finali né la riscrittura completa del registro. Per rilevarle occorre il confronto con i report di integrità e le prove di data conservati su un supporto separato.» |
+| Password e foglio di recupero | «Il foglio di recupero è un documento cartaceo che la scuola stampa all'apertura di ogni anno scolastico. Contiene il codice con cui il Dirigente Scolastico può riottenere l'accesso ai dati se perde la password, o con cui può subentrare un nuovo Dirigente. La protezione dei dati dipende dalla robustezza delle password e dalla custodia del foglio: chiunque ne sia in possesso può subentrare al Dirigente Scolastico, anche senza autorizzazione. L'uso del foglio in Scrinium è annotato nel registro.» |
+| Computer compromesso | «Un programma malevolo in esecuzione sul computer può acquisire i dati visualizzati dall'utente durante la sessione. La protezione del computer è a carico della scuola.» |
+| Docente revocato | «La revoca di un docente ne impedisce l'accesso tramite Scrinium. Un docente che abbia conservato copia di una chiave di cifratura potrebbe utilizzarla su dati ottenuti con altri mezzi, per esempio un backup precedente. Dopo una revoca si raccomanda di sostituire le chiavi e cancellare i backup precedenti.» |
+| Blocco temporaneo dell'account | «L'account di un utente si blocca per 30 minuti dopo 5 accessi falliti in 10 minuti (password o codice di verifica errati) o dopo 5 ricerche non consentite in 10 minuti. Al termine sono possibili nuovi tentativi: il blocco rallenta chi prova a indovinare le credenziali, ma non lo esclude definitivamente. Ogni tentativo è annotato nel registro e ogni blocco è segnalato al Dirigente Scolastico.» |
+| Chiave di epoca | «La chiave di epoca è una delle chiavi che proteggono i dati di un anno scolastico. È conservata sul computer o sul server in cui è installato Scrinium e viene distrutta alla chiusura dell'anno. Da sola non consente di leggere nomi e pseudonimi, ma consente di leggere note e dettagli del registro.» |
 
 **Le rotte non si elencano.** Compaiono solo quelle fuori elenco, se ce ne sono.
 

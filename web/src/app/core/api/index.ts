@@ -23,6 +23,7 @@ export * from './keys.api';
 export * from './year-closing.api';
 export * from './deletion-reports.api';
 export * from './school.api';
+export * from './school-management.api';
 export * from './register.api';
 export * from './integrity.api';
 export * from './updates.api';

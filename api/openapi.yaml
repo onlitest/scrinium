@@ -2929,7 +2929,9 @@ paths:
       description: |
         Technical sheet of the school as a PDF (US-40, docs/specs/fetta-8.md §2.5):
         the checklist of the school's technology partner (annex §15.4), a draft of
-        its declaration (§13) and the declared limits. The audit row
+        its declaration (§13), or of the statement of the school when it manages
+        Scrinium itself, and the declared limits. Who manages Scrinium must be set
+        first, with `PUT /api/v1/school/management`. The audit row
         `technical_sheet.created` is committed before the answer. Principal only.
       responses:
         "200":
@@ -2947,6 +2949,53 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`management_not_set`: nobody said who manages Scrinium."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/school/management:
+    get:
+      tags: [school]
+      operationId: getSchoolManagement
+      description: |
+        Who installs and manages Scrinium (US-40, docs/specs/fetta-8.md §2.8).
+        `managed_by` is null until the principal says so. Principal only.
+      responses:
+        "200":
+          description: Who manages Scrinium.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SchoolManagement" }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+    put:
+      tags: [school]
+      operationId: updateSchoolManagement
+      description: |
+        Replaces who manages Scrinium. The details of a partner are deleted when
+        the school manages it. The audit row `school.management_updated` carries
+        `managed_by`, never the details of the partner. Principal only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SchoolManagementUpdate" }
+      responses:
+        "200":
+          description: As saved.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SchoolManagement" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
 
   /api/v1/consultations/export:
     post:
@@ -4596,6 +4645,40 @@ components:
       properties:
         dpo: { type: string, maxLength: 1000 }
         training_info: { type: string, maxLength: 1000 }
+    TechnologyPartner:
+      type: object
+      required: [name, tax_code, address, representative, email]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        tax_code:
+          type: string
+          pattern: "^[A-Z0-9]{8,16}$"
+          description: Tax code or VAT number; spaces are removed and letters made uppercase.
+        address: { type: string, minLength: 1, maxLength: 300 }
+        representative: { type: string, minLength: 1, maxLength: 200 }
+        email: { type: string, maxLength: 254 }
+    SchoolManagement:
+      type: object
+      required: [managed_by, partner]
+      properties:
+        managed_by:
+          type: [string, "null"]
+          enum: [school, partner, null]
+        partner:
+          description: Only with `managed_by` = `partner`.
+          oneOf:
+            - $ref: "#/components/schemas/TechnologyPartner"
+            - type: "null"
+    SchoolManagementUpdate:
+      type: object
+      required: [managed_by]
+      properties:
+        managed_by: { type: string, enum: [school, partner] }
+        partner:
+          description: Required with `partner`, forbidden with `school`.
+          oneOf:
+            - $ref: "#/components/schemas/TechnologyPartner"
+            - type: "null"
     AuthorizationData:
       type: object
       required: [training_notes, dpo_opinion, review_on]

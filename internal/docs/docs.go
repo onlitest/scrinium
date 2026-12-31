@@ -309,8 +309,7 @@ func (d *document) paragraph(s string, st style) {
 // signature writes the space for the date and the signature of who signs, never
 // split between two pages.
 func (d *document) signature(label, who string) {
-	const height = 34
-	d.space(height)
+	d.space(d.signatureHeight(who))
 	d.row(label, text(who))
 	y := d.pdf.GetY() + 11
 	d.rule(valueX, valueX+32, y, control)
@@ -321,6 +320,23 @@ func (d *document) signature(label, who string) {
 	d.pdf.SetXY(valueX+38, y+1)
 	d.pdf.CellFormat(40, caption.height, "Firma", "", 0, "L", false, 0, "")
 	d.pdf.SetY(y + 8)
+}
+
+func (d *document) signatureHeight(who string) float64 {
+	d.use(normal)
+	return 34 + float64(len(d.lines(who, d.right()-valueX))-1)*normal.height
+}
+
+// closing writes the final formula of a declaration and its signature, on the
+// same page: nobody signs a text left on the previous one.
+func (d *document) closing(formula, label, who string) {
+	const gap = 4.0
+	d.use(cell)
+	height := rowPadding + float64(len(d.lines(formula, d.right()-margin)))*cell.height
+	d.space(height + gap + d.signatureHeight(who))
+	d.paragraph(formula, cell)
+	d.pdf.SetY(d.pdf.GetY() + gap)
+	d.signature(label, who)
 }
 
 func (d *document) bytes() ([]byte, error) {

@@ -38,16 +38,33 @@ type dossierFacts struct {
 	Teachers          int
 	Opinion, Training bool  // the texts of the authorization are not empty
 	BrokenSeq         int64 // 0 with an intact log
+	Management        management
 }
 
-func documentsList(partner string) []entry {
+// managerEvidence is what the dossier says on the declaration of the school's
+// partner: in the documents to keep and in the checklist of §15.3.
+func managerEvidence(m management) (document, check string) {
+	const draft = "Bozza da Scrinium: «Anno scolastico», «Scheda tecnica»."
+	switch m.ManagedBy {
+	case "partner":
+		return m.Partner.Name + ". " + draft, "Partner: " + m.Partner.Name + "."
+	case "school":
+		return "La scuola gestisce Scrinium direttamente: al suo posto, l'auto-attestazione firmata dal Dirigente Scolastico. " + draft,
+			"La scuola gestisce Scrinium direttamente: firma un'auto-attestazione, acquisito il parere dell'RPD."
+	default:
+		return "Partner tecnologico della scuola. " + draft, "Indica chi gestisce Scrinium in «Anno scolastico», «Scheda tecnica»."
+	}
+}
+
+func documentsList(partner string, m management) []entry {
+	declaration, _ := managerEvidence(m)
 	return []entry{
 		{"Verbale di autorizzazione dell'iniziativa IA", toFill, "Dirigente Scolastico. Da Scrinium: iniziativa, scheda «Verbale». Va firmato."},
 		{"Valutazione di maturità del deployer", toFill, "Dirigente Scolastico. Riguarda dati, competenze, consapevolezza e coinvolgimento del personale."},
 		{"Formazione e informativa agli utenti", toFill, "Istituzione scolastica. Interazione con l'IA, regole d'uso, divieto di inserire dati personali, canali di segnalazione."},
 		{"DPIA", toFill, "Dirigente Scolastico, acquisite le valutazioni del DPO (art. 35 GDPR)."},
 		{"Elenco docenti autorizzati", toFill, "Dirigente Scolastico. Sezione 3 di questo fascicolo."},
-		{"Dichiarazione del partner tecnologico della scuola", toFill, "Partner tecnologico della scuola. Bozza da Scrinium: «Anno scolastico», «Scheda tecnica»."},
+		{"Dichiarazione del partner tecnologico della scuola", toFill, declaration},
 		{"Dichiarazione del partner tecnologico IA", toFill, "Partner tecnologico IA: " + partner + " (All. §14). Con la checklist allegata a questo fascicolo."},
 		{"Log e report di audit", toFill, "Da Scrinium: «Registro», PDF delle consultazioni e report di integrità."},
 		{"Verbale di cancellazione", toFill, "Da Scrinium, alla chiusura dell'anno scolastico."},
@@ -61,6 +78,7 @@ func principalChecklist(t *testing.T, d *report, ini Initiative, year SchoolYear
 	if x.BrokenSeq != 0 {
 		log, logText = no, fmt.Sprintf("Alterazione rilevata alla riga n. %d del registro.", x.BrokenSeq)
 	}
+	_, declaration := managerEvidence(x.Management)
 	opinion, training := "", ""
 	if x.Opinion {
 		opinion = opinionNoted
@@ -76,8 +94,7 @@ func principalChecklist(t *testing.T, d *report, ini Initiative, year SchoolYear
 		{"Separazione Dominio A (registro) / Dominio B (Sistema IA) verificata", yes,
 			"Scrinium non ha collegamenti con sistemi IA: verso di loro esce solo un file di pseudonimi scaricato da una persona."},
 		{"Tabella di transcodifica collocata nel registro/anagrafica (Dominio A)", toFill, tableEvidence},
-		{"Dichiarazione del partner tecnologico della scuola acquisita", toFill,
-			"Se la scuola ha installato Scrinium in autonomia, il decreto non specifica chi la firma: da decidere con l'RPD."},
+		{"Dichiarazione del partner tecnologico della scuola acquisita", toFill, declaration},
 		{"Dichiarazione del partner tecnologico IA acquisita", toFill, "Partner: " + ini.AIPartner + "."},
 		{"Accessi limitati a Dirigente Scolastico e Docenti interessati (ACL nominative)", yes,
 			fmt.Sprintf("Docenti abilitati: %d. Nomi e periodi nella sezione 3.", x.Teachers)},
@@ -121,7 +138,7 @@ func (f *KeyFixture) dossier(ini Initiative, year SchoolYear, x dossierFacts) *r
 	d := f.E.createReport(f.C, dossierPath(ini.ID), dossierName, "initiative", "dossier_created")
 	d.has("Fascicolo dell'iniziativa IA")
 	d.split(hdDocuments, hdPrincipal, hdTeachers, hdSignature, hdSupplier)
-	d.wantChecklist(hdDocuments, "Documento Presente Chi lo prepara e dove si trova", documentsList(ini.AIPartner))
+	d.wantChecklist(hdDocuments, "Documento Presente Chi lo prepara e dove si trova", documentsList(ini.AIPartner, x.Management))
 	d.wantChecklist(hdPrincipal, "Controllo Sì / No Evidenza", principalChecklist(f.t, d, ini, year, x))
 	if !x.Opinion {
 		d.lacks(opinionNoted)
@@ -320,6 +337,18 @@ func TestUS39_DossierWithOpinionAndTraining(t *testing.T) {
 		wantStatus(t, f.C.Put(authorizationPath(ini.ID), authorizationBody(c.notes, c.opinion, nil)), http.StatusOK)
 		f.dossier(ini.Initiative, f.Year, dossierFacts{Training: c.notes != "", Opinion: c.opinion != ""})
 	}
+}
+
+// The dossier does not wait for who manages Scrinium, but says it when known.
+func TestUS39_DossierFollowsManagement(t *testing.T) {
+	t.Parallel()
+	f := newKeyFixture(t, noBackupDir)
+	ini := f.inYear(f.First, "Tutor di matematica", "2027-06-30", nil)
+	f.dossier(ini.Initiative, f.Year, dossierFacts{}) // not set yet
+	f.C.setManagement(byPartner(samplePartner))
+	f.dossier(ini.Initiative, f.Year, dossierFacts{Management: byPartner(samplePartner)})
+	f.C.setManagement(bySchool)
+	f.dossier(ini.Initiative, f.Year, dossierFacts{Management: bySchool}).lacks(samplePartner.Name)
 }
 
 func TestUS39_DossierInAnyStatus(t *testing.T) {

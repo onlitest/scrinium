@@ -16,6 +16,7 @@ import (
 	"github.com/onlitest/scrinium/internal/clock"
 	"github.com/onlitest/scrinium/internal/docs"
 	"github.com/onlitest/scrinium/internal/identity"
+	"github.com/onlitest/scrinium/internal/school"
 	"github.com/onlitest/scrinium/internal/store"
 	"github.com/onlitest/scrinium/internal/store/sqlcdb"
 )
@@ -115,13 +116,23 @@ func (s *Service) collect(ctx context.Context, q *sqlcdb.Queries, by identity.Ac
 	if f.log, err = s.d.Audit.Verify(ctx, q); err != nil {
 		return is, fmt.Errorf("compliance: audit log: %w", err)
 	}
+	management, err := school.LoadManagement(ctx, q, by.SchoolID)
+	if err != nil {
+		return is, err
+	}
+	if management.ManagedBy != nil {
+		f.managedBy = *management.ManagedBy
+	}
+	if management.Partner != nil {
+		f.partner = docs.Partner(*management.Partner)
+	}
 	is.facts = f
 
-	school, err := q.GetSchool(ctx, by.SchoolID)
+	profile, err := q.GetSchool(ctx, by.SchoolID)
 	if err != nil {
 		return is, fmt.Errorf("compliance: school: %w", err)
 	}
-	is.school = docs.School{Code: school.Code, Name: school.Name}
+	is.school = docs.School{Code: profile.Code, Name: profile.Name}
 	actor, err := q.GetUser(ctx, by.UserID)
 	if err != nil {
 		return is, fmt.Errorf("compliance: actor: %w", err)

@@ -20,6 +20,11 @@ func sampleSheet() docs.TechnicalSheet {
 	}
 }
 
+func samplePartner() *docs.Partner {
+	return &docs.Partner{Name: "Assistenza Fittizia Srl", TaxCode: "IT00000000000", Address: "Via Inventata 1, 00100 Roma",
+		Representative: "Ildefonso Perlotti", Email: "pec@assistenza.example"}
+}
+
 func renderSheet(t *testing.T, s docs.TechnicalSheet) *rendered {
 	t.Helper()
 	data, err := docs.RenderTechnicalSheet(s)
@@ -32,6 +37,44 @@ func TestRenderTechnicalSheet_OneSizeInTheTables(t *testing.T) {
 		"Impegno di prova", "Limite di prova", "Significato di prova"}
 	r.wantOnce(cells...)
 	r.wantOneSize(cells...)
+}
+
+// Section 2 without a partner: the school attests and the principal signs. The
+// whole texts of both variants are checked in test/api.
+func TestRenderTechnicalSheet_SchoolAttestation(t *testing.T) {
+	r := renderSheet(t, sampleSheet())
+	r.wantInOrder("2. Auto-attestazione dell'Istituzione scolastica", "Bozza: vale solo se firmata, acquisito il parere dell'RPD.",
+		"Oggetto Che cosa attesta la scuola", "Oggetto di prova Impegno di prova", "L'Istituzione scolastica attesta che",
+		"Attestazione", "Il Dirigente Scolastico", "3. Limiti dichiarati")
+	r.wantNone("2. Dichiarazione del partner", "Impegno minimo", "Codice fiscale o partita IVA", "Per il partner tecnologico della scuola:")
+}
+
+// Section 2 with a partner: its details, its name in the closing sentence and
+// the signature of its representative.
+func TestRenderTechnicalSheet_PartnerDeclaration(t *testing.T) {
+	s := sampleSheet()
+	s.Partner = samplePartner()
+	r := renderSheet(t, s)
+	r.wantInOrder("2. Dichiarazione del partner tecnologico della scuola (All. §13)",
+		"Partner tecnologico Assistenza Fittizia Srl", "Codice fiscale o partita IVA IT00000000000", "Sede Via Inventata 1, 00100 Roma",
+		"Rappresentante Ildefonso Perlotti", "Email o PEC pec@assistenza.example",
+		"Bozza: vale solo se firmata dal partner tecnologico della scuola.", "Oggetto Impegno minimo", "Oggetto di prova Impegno di prova",
+		"Assistenza Fittizia Srl, in qualità di partner tecnologico della scuola, dichiara che", "Dichiarazione",
+		"Per il partner tecnologico della scuola: Ildefonso Perlotti", "3. Limiti dichiarati")
+	r.wantNone("Auto-attestazione", "Che cosa attesta la scuola", "Il Dirigente Scolastico")
+}
+
+// Details about as long as the API accepts are written whole.
+func TestRenderTechnicalSheet_LongPartner(t *testing.T) {
+	address := words("strada", 27)
+	p := docs.Partner{Name: strings.Join(words("ditta", 20), " "), TaxCode: "ABCDEFGH12345678", Address: strings.Join(address, " "),
+		Representative: strings.Join(words("persona", 16), " "), Email: strings.Repeat("a", 240) + "@prova.example"}
+	s := sampleSheet()
+	s.Partner = &p
+	r := renderSheet(t, s)
+	r.wantOnce(address...)
+	r.wantOnce("Partner tecnologico "+p.Name, p.Name+", in qualità di partner", p.TaxCode, p.Email,
+		"Rappresentante "+p.Representative, "Per il partner tecnologico della scuola: "+p.Representative)
 }
 
 // The sheet explains «All.» and «§» after «Come si usa».

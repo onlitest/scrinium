@@ -8,7 +8,13 @@ import { DownloadService } from '../core/download/download.service';
   selector: 'app-recorded-pdf',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button class="btn btn-secondary" type="button" [disabled]="busy()" (click)="download()">
+    <button
+      class="btn btn-secondary"
+      type="button"
+      [disabled]="busy() || disabled()"
+      [attr.aria-describedby]="describedBy() || null"
+      (click)="download()"
+    >
       <ng-content />
     </button>
     <p>Il download viene registrato.</p>
@@ -22,6 +28,9 @@ export class RecordedPdfComponent {
   readonly create = input.required<() => Observable<HttpResponse<ArrayBuffer>>>();
   /** Used when the answer does not name the file. */
   readonly fallbackName = input.required<string>();
+  readonly disabled = input(false);
+  /** Id of the text that says why the button is disabled. */
+  readonly describedBy = input('');
 
   private readonly downloads = inject(DownloadService);
   protected readonly busy = signal(false);

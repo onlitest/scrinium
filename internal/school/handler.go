@@ -26,6 +26,33 @@ func (h *Handler) ProfileRoutes(r chi.Router) {
 	r = r.With(identity.RequireRole(identity.RolePrincipal))
 	r.Get("/school", h.profile)
 	r.Put("/school", h.updateProfile)
+	r.Get("/school/management", h.management)
+	r.Put("/school/management", h.updateManagement)
+}
+
+func (h *Handler) management(w http.ResponseWriter, r *http.Request) {
+	a, _ := identity.From(r.Context())
+	m, err := h.svc.Management(r.Context(), a)
+	if err != nil {
+		httpapi.WriteError(w, r, err)
+		return
+	}
+	httpapi.WriteJSON(w, http.StatusOK, m)
+}
+
+func (h *Handler) updateManagement(w http.ResponseWriter, r *http.Request) {
+	var in ManagementInput
+	if err := httpapi.DecodeJSON(w, r, &in, 0); err != nil {
+		httpapi.WriteError(w, r, err)
+		return
+	}
+	a, _ := identity.From(r.Context())
+	m, err := h.svc.UpdateManagement(r.Context(), a, in)
+	if err != nil {
+		httpapi.WriteError(w, r, err)
+		return
+	}
+	httpapi.WriteJSON(w, http.StatusOK, m)
 }
 
 func (h *Handler) profile(w http.ResponseWriter, r *http.Request) {

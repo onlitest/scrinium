@@ -124,6 +124,7 @@ type Querier interface {
 	GetOnlySchool(ctx context.Context) (School, error)
 	GetOpenYearByRecoveryKey(ctx context.Context, recoveryPublicKey []byte) (SchoolYear, error)
 	GetSchool(ctx context.Context, id string) (School, error)
+	GetSchoolManagement(ctx context.Context, schoolID string) (SchoolManagement, error)
 	GetSchoolUser(ctx context.Context, arg GetSchoolUserParams) (AppUser, error)
 	GetSchoolYear(ctx context.Context, arg GetSchoolYearParams) (SchoolYear, error)
 	GetSchoolYearStatus(ctx context.Context, id string) (string, error)
@@ -282,6 +283,7 @@ type Querier interface {
 	SetKeystoreKind(ctx context.Context, kind string) error
 	SetRecoverySheet(ctx context.Context, arg SetRecoverySheetParams) error
 	SetRecoveryVerified(ctx context.Context, id string) error
+	SetSchoolManagement(ctx context.Context, arg SetSchoolManagementParams) error
 	SetSheetDestroyed(ctx context.Context, arg SetSheetDestroyedParams) error
 	SetUpdateError(ctx context.Context, lastErrorAt sql.NullInt64) error
 	SetUpdatesEnabled(ctx context.Context, enabled bool) error

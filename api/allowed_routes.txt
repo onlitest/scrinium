@@ -127,6 +127,9 @@ GET /api/v1/students/cleanup
 POST /api/v1/students/cleanup
 GET /api/v1/school
 PUT /api/v1/school
+# Who manages Scrinium, with the details of a technology partner (a company).
+GET /api/v1/school/management
+PUT /api/v1/school/management
 GET /api/v1/initiatives/{initiative_id}/authorization
 PUT /api/v1/initiatives/{initiative_id}/authorization
 GET /api/v1/initiatives/{initiative_id}/authorization-report

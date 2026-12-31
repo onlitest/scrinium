@@ -80,6 +80,7 @@ const ACTION_LABELS: Record<string, string> = {
   'user.revoked': 'Account revocato',
   'school.created': 'Scuola creata',
   'school.updated': 'Dati della scuola modificati',
+  'school.management_updated': 'Gestione di Scrinium indicata',
   'school_year.opened': 'Anno scolastico aperto',
   'school_year.recovery_verified': 'Foglio di recupero verificato',
   'school_year.recovery_prepared': 'Nuovo foglio di recupero preparato',

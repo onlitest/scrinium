@@ -72,6 +72,30 @@ func (r *rendered) wantOnce(texts ...string) {
 	}
 }
 
+// wantInOrder checks that the texts follow one another.
+func (r *rendered) wantInOrder(texts ...string) {
+	r.t.Helper()
+	rest := r.All
+	for _, s := range texts {
+		_, after, ok := strings.Cut(rest, tight(s))
+		if !ok {
+			r.t.Fatalf("%q is missing or out of order; text: %s", s, rest)
+		}
+		rest = after
+	}
+}
+
+// wantNone checks that no text is there, whatever the case.
+func (r *rendered) wantNone(texts ...string) {
+	r.t.Helper()
+	all := strings.ToLower(r.All)
+	for _, s := range texts {
+		if strings.Contains(all, strings.ToLower(tight(s))) {
+			r.t.Errorf("the PDF contains %q", s)
+		}
+	}
+}
+
 // sizes returns the font sizes of the first appearance of a text.
 func (r *rendered) sizes(text string) map[string]bool {
 	r.t.Helper()

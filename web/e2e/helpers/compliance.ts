@@ -27,7 +27,7 @@ export const DOSSIER: ComplianceDocument = {
 
 export const TECHNICAL_SHEET: ComplianceDocument = {
   heading: 'Scheda tecnica',
-  text: 'Un PDF che vale per tutte le iniziative: la checklist tecnica (§15.4), la bozza della dichiarazione del partner tecnologico della scuola (§13) e i limiti dichiarati. Allegalo al fascicolo di ogni iniziativa.',
+  text: 'Un PDF che vale per tutte le iniziative: la checklist tecnica (§15.4), la dichiarazione da firmare (§13) e i limiti dichiarati. Allegalo al fascicolo di ogni iniziativa.',
   button: 'Scarica la scheda tecnica',
   route: /^\/api\/v1\/technical-sheet$/,
   operation: 'Scheda tecnica scaricata',
@@ -42,12 +42,16 @@ export const documentHeading = (page: Page, doc: ComplianceDocument): Locator =>
 export const documentButton = (page: Page, doc: ComplianceDocument): Locator =>
   page.getByRole('button', { name: doc.button, exact: true });
 
-/** The section with its texts and its button. */
-export async function expectDocument(page: Page, doc: ComplianceDocument): Promise<void> {
+/** The section with its texts and its button, which works unless `ready` is false. */
+export async function expectDocument(
+  page: Page,
+  doc: ComplianceDocument,
+  ready = true,
+): Promise<void> {
   await expect(documentHeading(page, doc)).toBeVisible();
   await expect(page.getByText(doc.text, { exact: true })).toBeVisible();
   await expect(page.getByText(RECORDED_DOWNLOAD, { exact: true })).toBeVisible();
-  await expect(documentButton(page, doc)).toBeEnabled();
+  await expect(documentButton(page, doc)).toBeEnabled({ enabled: ready });
 }
 
 export async function expectNoDocument(page: Page, doc: ComplianceDocument): Promise<void> {

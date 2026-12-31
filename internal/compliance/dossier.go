@@ -33,7 +33,7 @@ func (s *Service) Dossier(ctx context.Context, by identity.Actor, initiativeID s
 		doc = docs.Dossier{
 			School: is.school, Initiative: i.Name, Purpose: i.Purpose, AISystem: i.AiSystem, AIPartner: i.AiPartner,
 			StartsOn: i.ActivatedOn, EndsOn: i.ExpiresOn, CreatedAt: is.createdAt, CreatedBy: is.createdBy,
-			Documents: dossierDocuments(i.AiPartner),
+			Documents: dossierDocuments(is.facts, i.AiPartner),
 			Principal: principalChecks(is.facts, initiativeFacts{
 				aiPartner: i.AiPartner, expiresOn: day(i.ExpiresOn), yearEndsOn: day(year.EndsOn), teachers: len(grants),
 				dpoOpinion: strings.TrimSpace(i.DpoOpinion) != "", trainingNotes: strings.TrimSpace(i.TrainingNotes) != "",

@@ -33,6 +33,9 @@ versione e la usa come testo della release.
   chiavi.
 - Chiusura dell'anno con cancellazione irreversibile e verbale.
 - Verbale di autorizzazione, fascicolo dell'iniziativa e scheda tecnica in PDF.
+- La scheda tecnica distingue chi gestisce Scrinium: con un partner tecnologico
+  contiene la sua dichiarazione, con i suoi dati; altrimenti l'auto-attestazione
+  della scuola.
 - Collegamenti alle guide su scrinium.onlitest.it dalle pagine principali, da
   «Informazioni» e dal menu dell'app desktop.
 - Segnalazione degli errori per email o su GitHub, dalla pagina «Informazioni» e dal
@@ -51,6 +54,8 @@ versione e la usa come testo della release.
 ### Modificato
 - Testi più precisi in tutta l'app e nei PDF, per esempio «chiedere il parere
   dell'RPD» e «prima riga alterata».
+- I limiti dichiarati nella scheda tecnica spiegano i termini che usano, per esempio
+  che cos'è il foglio di recupero e quando un account si blocca.
 
 ### Corretto
 - Quando le chiavi si richiudono dopo 15 minuti di inattività, Scrinium chiede

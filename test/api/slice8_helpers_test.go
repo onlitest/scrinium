@@ -2,7 +2,7 @@ package apitest
 
 // Helpers for the slice 8 tests (docs/specs/fetta-8.md §2): the dossier of an
 // initiative and the technical sheet of the school, as documents with sections
-// and checklists.
+// and checklists; who manages Scrinium, which both depend on.
 //
 // Everything is compared on text without spaces, because cells wrap. The only
 // assumption on the layout is that tables are read row by row and, in a row,
@@ -25,7 +25,10 @@ import (
 	"github.com/ledongthuc/pdf"
 )
 
-const technicalSheetPath = "/api/v1/technical-sheet"
+const (
+	technicalSheetPath = "/api/v1/technical-sheet"
+	managementPath     = "/api/v1/school/management"
+)
 
 func dossierPath(iniID string) string { return iniPath(iniID) + "/dossier" }
 
@@ -33,6 +36,59 @@ const noTeachersText = "Nessun docente autorizzato."
 
 // tableEvidence is the evidence on the transcoding table, in both checklists.
 const tableEvidence = "La tabella è in Scrinium, su un'installazione della scuola, in un archivio cifrato (DM 215/2026, art. 6, c. 14). Collocazione da confermare con l'RPD."
+
+// ---------------------------------------------------------------------------
+// Who manages Scrinium (§2.8)
+// ---------------------------------------------------------------------------
+
+type techPartner struct {
+	Name           string `json:"name"`
+	TaxCode        string `json:"tax_code"`
+	Address        string `json:"address"`
+	Representative string `json:"representative"`
+	Email          string `json:"email"`
+}
+
+func (p techPartner) values() []string {
+	return []string{p.Name, p.TaxCode, p.Address, p.Representative, p.Email}
+}
+
+// management is both the body of PUT and the answer. Its zero value is the
+// state before any choice.
+type management struct {
+	ManagedBy string       `json:"managed_by"` // "" for null
+	Partner   *techPartner `json:"partner"`
+}
+
+var (
+	bySchool      = management{ManagedBy: "school"}
+	samplePartner = techPartner{"Assistenza Fittizia Srl", "IT00000000000", "Via Inventata 1, 00100 Roma", "Ildefonso Perlotti", "pec@assistenza.example"}
+)
+
+func byPartner(p techPartner) management { return management{"partner", &p} }
+
+// decodeManagement reads an answer: both keys are always there.
+func decodeManagement(t *testing.T, r *Response) management {
+	t.Helper()
+	wantStatus(t, r, http.StatusOK)
+	keys := jsonKeys(t, r.Body)
+	for _, k := range []string{"managed_by", "partner"} {
+		if _, ok := keys[k]; !ok {
+			t.Errorf("management lacks %q: %s", k, r.Body)
+		}
+	}
+	var m management
+	r.JSON(t, &m)
+	return m
+}
+
+// setManagement saves who manages Scrinium.
+func (c *Client) setManagement(m management) {
+	c.t.Helper()
+	if got := decodeManagement(c.t, c.Put(managementPath, m)); !reflect.DeepEqual(got, m) {
+		c.t.Fatalf("saved management = %+v, want %+v", got, m)
+	}
+}
 
 // ---------------------------------------------------------------------------
 // Documents

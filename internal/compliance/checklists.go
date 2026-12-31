@@ -17,14 +17,18 @@ const tableEvidence = "La tabella è in Scrinium, su un'installazione della scuo
 // dossierDocuments are the documents of the minimum dossier (§6), with the
 // declaration of the AI partner that §5, §14 and §15.3 ask for. The application
 // cannot know what the school has signed and filed.
-func dossierDocuments(aiPartner string) []docs.Check {
+func dossierDocuments(f facts, aiPartner string) []docs.Check {
 	return []docs.Check{
 		{Text: "Verbale di autorizzazione dell'iniziativa IA", Evidence: "Dirigente Scolastico. Da Scrinium: iniziativa, scheda «Verbale». Va firmato."},
 		{Text: "Valutazione di maturità del deployer", Evidence: "Dirigente Scolastico. Riguarda dati, competenze, consapevolezza e coinvolgimento del personale."},
 		{Text: "Formazione e informativa agli utenti", Evidence: "Istituzione scolastica. Interazione con l'IA, regole d'uso, divieto di inserire dati personali, canali di segnalazione."},
 		{Text: "DPIA", Evidence: "Dirigente Scolastico, acquisite le valutazioni del DPO (art. 35 GDPR)."},
 		{Text: "Elenco docenti autorizzati", Evidence: "Dirigente Scolastico. Sezione 3 di questo fascicolo."},
-		{Text: "Dichiarazione del partner tecnologico della scuola", Evidence: "Partner tecnologico della scuola. Bozza da Scrinium: «Anno scolastico», «Scheda tecnica»."},
+		{Text: "Dichiarazione del partner tecnologico della scuola", Evidence: f.byManager(
+			"Partner tecnologico della scuola.",
+			"La scuola gestisce Scrinium direttamente: al suo posto, l'auto-attestazione firmata dal Dirigente Scolastico.",
+			f.partner.Name+".",
+		) + " Bozza da Scrinium: «Anno scolastico», «Scheda tecnica»."},
 		{Text: "Dichiarazione del partner tecnologico IA", Evidence: fmt.Sprintf("Partner tecnologico IA: %s (All. §14). Con la checklist allegata a questo fascicolo.", aiPartner)},
 		{Text: "Log e report di audit", Evidence: "Da Scrinium: «Registro», PDF delle consultazioni e report di integrità."},
 		{Text: "Verbale di cancellazione", Evidence: "Da Scrinium, alla chiusura dell'anno scolastico."},
@@ -47,8 +51,12 @@ func principalChecks(f facts, i initiativeFacts) []docs.Check {
 		},
 		{Text: "Tabella di transcodifica collocata nel registro/anagrafica (Dominio A)", Evidence: tableEvidence},
 		{
-			Text:     "Dichiarazione del partner tecnologico della scuola acquisita",
-			Evidence: "Se la scuola ha installato Scrinium in autonomia, il decreto non specifica chi la firma: da decidere con l'RPD.",
+			Text: "Dichiarazione del partner tecnologico della scuola acquisita",
+			Evidence: f.byManager(
+				"Indica chi gestisce Scrinium in «Anno scolastico», «Scheda tecnica».",
+				"La scuola gestisce Scrinium direttamente: firma un'auto-attestazione, acquisito il parere dell'RPD.",
+				"Partner: "+f.partner.Name+".",
+			),
 		},
 		{Text: "Dichiarazione del partner tecnologico IA acquisita", Evidence: fmt.Sprintf("Partner: %s.", i.aiPartner)},
 		{
@@ -123,8 +131,12 @@ func technicalChecks(f facts) []docs.Check {
 			Evidence: fmt.Sprintf("La chiusura dell'anno distrugge la chiave di epoca. Distrutto anche il foglio di recupero, pseudonimi e password dell'anno non si aprono più, nemmeno dai backup. I nomi degli studenti restano fino alla pulizia degli studenti. Verbali di cancellazione prodotti: %d.", f.deletions),
 		},
 		{
-			Text:     "Gestione sub-responsabili e conformità art. 28 GDPR",
-			Evidence: "Scrinium non invia dati personali a fornitori: il file degli pseudonimi lo trasmette la scuola. Chi installa o assiste per conto della scuola può essere responsabile del trattamento (art. 28).",
+			Text: "Gestione sub-responsabili e conformità art. 28 GDPR",
+			Evidence: "Scrinium non invia dati personali a fornitori: il file degli pseudonimi lo trasmette la scuola." + f.byManager(
+				"",
+				" La scuola gestisce Scrinium direttamente, senza un responsabile esterno.",
+				" Partner tecnologico della scuola: "+f.partner.Name+". La designazione a responsabile del trattamento (art. 28) e gli eventuali sub-responsabili vanno verificati dalla scuola.",
+			),
 		},
 	}
 }

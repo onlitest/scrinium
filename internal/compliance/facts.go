@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/onlitest/scrinium/internal/audit"
+	"github.com/onlitest/scrinium/internal/docs"
+	"github.com/onlitest/scrinium/internal/school"
 )
 
 // facts is what the application knows of the installation when it writes a
@@ -12,6 +14,9 @@ type facts struct {
 	version     string
 	desktop     bool
 	externalIdP bool
+
+	managedBy string       // school.ManagedBySchool, school.ManagedByPartner or empty: nobody said it yet
+	partner   docs.Partner // only with a partner
 
 	principals int64
 	teachers   int64
@@ -26,6 +31,17 @@ type facts struct {
 }
 
 func (f facts) routesOK() bool { return len(f.unapproved) == 0 }
+
+// byManager picks a text according to who manages Scrinium.
+func (f facts) byManager(unset, bySchool, byPartner string) string {
+	switch f.managedBy {
+	case school.ManagedBySchool:
+		return bySchool
+	case school.ManagedByPartner:
+		return byPartner
+	}
+	return unset
+}
 
 func (f facts) installation() string {
 	if f.desktop {

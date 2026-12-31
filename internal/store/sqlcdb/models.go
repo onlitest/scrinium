@@ -274,6 +274,16 @@ type School struct {
 	TrainingInfo string
 }
 
+type SchoolManagement struct {
+	SchoolID              string
+	ManagedBy             string
+	PartnerName           string
+	PartnerTaxCode        string
+	PartnerAddress        string
+	PartnerRepresentative string
+	PartnerEmail          string
+}
+
 type SchoolYear struct {
 	ID                         string
 	SchoolID                   string
