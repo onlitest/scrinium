@@ -28,8 +28,9 @@ mai dal Dominio A della scuola.
   il personale ATA non ha mai un account.
 - **Log a prova di manomissione**: catena di hash SHA-256 ancorata ogni giorno con
   OpenTimestamps; causale obbligatoria per ogni reidentificazione.
-- **Cancellazione irreversibile** a fine anno, anche dai backup, tramite
-  distruzione delle chiavi (crypto-shredding) e verbale.
+- **Cancellazione irreversibile** a fine anno tramite distruzione delle chiavi
+  (crypto-shredding), con verbale. Distrutto anche il foglio di recupero, gli
+  abbinamenti tra pseudonimi e studenti non si aprono più, nemmeno dai backup.
 - **Nessun ricongiungimento**: nessuna API verso i sistemi IA; l'unica uscita è un
   CSV di soli pseudonimi scaricato da una persona.
 
@@ -37,7 +38,7 @@ mai dal Dominio A della scuola.
 
 | Modalità | Per chi | Come |
 |---|---|---|
-| Desktop | Scuola senza server | App nativa (Wails) per Windows, macOS, Linux; SQLite |
+| Desktop | Scuola senza server | App nativa (Wails) per Windows e macOS; SQLite |
 | Server d'istituto | Scuola con server o NAS | Immagine Docker; SQLite (PostgreSQL previsto); accesso via browser in LAN |
 
 ## Avvio rapido per sviluppatori

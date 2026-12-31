@@ -41,8 +41,9 @@ description:
       Gli accessi sono nominativi, con autenticazione a due fattori, solo per il
       Dirigente Scolastico e i docenti che ha abilitato. Ogni consultazione ha
       una causale e finisce in un registro che rileva le manomissioni. A fine
-      anno scolastico i dati si cancellano in modo irreversibile, anche dai
-      backup, distruggendo le chiavi.
+      anno scolastico si distruggono le chiavi degli pseudonimi: distrutto anche
+      il foglio di recupero, gli abbinamenti con gli studenti non si aprono più,
+      nemmeno dai backup.
 
 
       Funziona come applicazione desktop su un solo computer o come server
@@ -51,7 +52,7 @@ description:
     features:
       - Pseudonimi casuali a 128 bit, diversi per anno e iniziativa
       - Cifratura delle identità sul dispositivo dell'utente
-      - Autenticazione a due fattori (TOTP) o con il provider della scuola
+      - Autenticazione a due fattori (TOTP)
       - Importazione di classi e studenti da Excel
       - Fogli di consegna delle credenziali da stampare
       - Registro delle consultazioni con catena di impronte e OpenTimestamps
