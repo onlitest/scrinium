@@ -11,7 +11,7 @@ API, schema e commenti in inglese; testi dell'interfaccia in italiano.
 | Parte | Cosa copre |
 |---|---|
 | US-39 | Fascicolo dell'iniziativa (All. §6): documenti da conservare, checklist §15.3, docenti autorizzati, checklist §15.5 per il fornitore |
-| US-40 | Scheda tecnica della scuola: checklist §15.4, bozza della dichiarazione §13, limiti |
+| US-40 | Scheda tecnica della scuola: checklist §15.4, dichiarazione §13, limiti |
 | Accessibilità | Controllo automatico WCAG 2.1 AA delle schermate, focus dopo la chiusura dei dialoghi |
 
 Nessuna migrazione: i documenti si generano ogni volta e non si conservano.
@@ -93,7 +93,7 @@ non sa che cosa la scuola ha firmato e archiviato.
 | Formazione e informativa agli utenti | «Istituzione scolastica. Interazione con l'IA, regole d'uso, divieto di inserire dati personali, canali di segnalazione.» |
 | DPIA | «Dirigente Scolastico, acquisite le valutazioni del DPO (art. 35 GDPR).» |
 | Elenco docenti autorizzati | «Dirigente Scolastico. Sezione 3 di questo fascicolo.» |
-| Dichiarazione del partner tecnologico della scuola | secondo chi gestisce Scrinium (§2.8). Non indicato: «Partner tecnologico della scuola. Bozza da Scrinium: «Anno scolastico», «Scheda tecnica».» Partner: «<denominazione>. Bozza da Scrinium: «Anno scolastico», «Scheda tecnica».» Scuola: «La scuola gestisce Scrinium direttamente: al suo posto, l'auto-attestazione firmata dal Dirigente Scolastico. Bozza da Scrinium: «Anno scolastico», «Scheda tecnica».» |
+| Dichiarazione del partner tecnologico della scuola | secondo chi gestisce Scrinium (§2.8). Non indicato: «Partner tecnologico della scuola. Da Scrinium: «Anno scolastico», «Scheda tecnica».» Partner: «<denominazione>. Da Scrinium: «Anno scolastico», «Scheda tecnica».» Scuola: «La scuola gestisce Scrinium direttamente: al suo posto, l'auto-attestazione firmata dal Dirigente Scolastico. Da Scrinium: «Anno scolastico», «Scheda tecnica».» |
 | Dichiarazione del partner tecnologico IA | «Partner tecnologico IA: <partner> (All. §14). Con la checklist allegata a questo fascicolo.» |
 | Log e report di audit | «Da Scrinium: «Registro», PDF delle consultazioni e report di integrità.» |
 | Verbale di cancellazione | «Da Scrinium, alla chiusura dell'anno scolastico.» |
@@ -193,9 +193,9 @@ scuola (All. §13)». Nell'ordine:
 
 1. le righe «Partner tecnologico» (denominazione), «Codice fiscale o partita IVA»,
    «Sede», «Rappresentante», «Email o PEC»;
-2. «Bozza: vale solo se firmata dal partner tecnologico della scuola. Riguarda solo
-   Scrinium, non il registro elettronico né il Sistema di IA. Per il registro delle
-   operazioni valgono i limiti della sezione 3.»;
+2. «La presente dichiarazione è efficace solo se firmata dal partner tecnologico
+   della scuola. Riguarda solo Scrinium, non il registro elettronico né il Sistema di
+   IA. Per il registro delle operazioni valgono i limiti della sezione 3.»;
 3. la tabella «Oggetto», «Impegno minimo» con i sei oggetti dell'Allegato e il loro
    testo: «Ruolo privacy», «Separazione dei domini», «Misure di sicurezza»,
    «Sub-responsabili», «Cancellazione / restituzione», «Audit e ispezioni»;
@@ -214,11 +214,10 @@ scuola (All. §13)». Nell'ordine:
 
 *La scuola.* Titolo «2. Auto-attestazione dell'Istituzione scolastica». Nell'ordine:
 
-1. «Bozza: vale solo se firmata, acquisito il parere dell'RPD. L'Allegato (§13)
-   chiede una dichiarazione al partner tecnologico della scuola e non disciplina il
-   caso in cui la scuola gestisce il programma direttamente: qui è la scuola ad
-   attestare le misure adottate. Riguarda solo Scrinium, non il registro elettronico
-   né il Sistema di IA.»;
+1. «L'Istituzione Scolastica gestisce Scrinium direttamente. La presente
+   dichiarazione è efficace solo se firmata dal Dirigente Scolastico, acquisito il
+   parere dell'RPD, e auto-attesta le misure adottate dalla scuola. Riguarda solo
+   Scrinium, non il registro elettronico né il Sistema di IA.»;
 2. la tabella «Oggetto», «Che cosa attesta la scuola»:
 
 | Oggetto | Testo |

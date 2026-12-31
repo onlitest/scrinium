@@ -43,7 +43,7 @@ func TestRenderTechnicalSheet_OneSizeInTheTables(t *testing.T) {
 // whole texts of both variants are checked in test/api.
 func TestRenderTechnicalSheet_SchoolAttestation(t *testing.T) {
 	r := renderSheet(t, sampleSheet())
-	r.wantInOrder("2. Auto-attestazione dell'Istituzione scolastica", "Bozza: vale solo se firmata, acquisito il parere dell'RPD.",
+	r.wantInOrder("2. Auto-attestazione dell'Istituzione scolastica", "L'Istituzione Scolastica gestisce Scrinium direttamente.",
 		"Oggetto Che cosa attesta la scuola", "Oggetto di prova Impegno di prova", "L'Istituzione scolastica attesta che",
 		"Attestazione", "Il Dirigente Scolastico", "3. Limiti dichiarati")
 	r.wantNone("2. Dichiarazione del partner", "Impegno minimo", "Codice fiscale o partita IVA", "Per il partner tecnologico della scuola:")
@@ -58,7 +58,7 @@ func TestRenderTechnicalSheet_PartnerDeclaration(t *testing.T) {
 	r.wantInOrder("2. Dichiarazione del partner tecnologico della scuola (All. §13)",
 		"Partner tecnologico Assistenza Fittizia Srl", "Codice fiscale o partita IVA IT00000000000", "Sede Via Inventata 1, 00100 Roma",
 		"Rappresentante Ildefonso Perlotti", "Email o PEC pec@assistenza.example",
-		"Bozza: vale solo se firmata dal partner tecnologico della scuola.", "Oggetto Impegno minimo", "Oggetto di prova Impegno di prova",
+		"La presente dichiarazione è efficace solo se firmata dal partner tecnologico della scuola.", "Oggetto Impegno minimo", "Oggetto di prova Impegno di prova",
 		"Assistenza Fittizia Srl, in qualità di partner tecnologico della scuola, dichiara che", "Dichiarazione",
 		"Per il partner tecnologico della scuola: Ildefonso Perlotti", "3. Limiti dichiarati")
 	r.wantNone("Auto-attestazione", "Che cosa attesta la scuola", "Il Dirigente Scolastico")

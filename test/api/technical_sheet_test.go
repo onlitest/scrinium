@@ -31,16 +31,16 @@ const (
 // Fixed texts of section 2: the draft notice and the closing sentence of each
 // variant. The closing sentence of a partner starts with its name.
 const (
-	declarationDraft = "Bozza: vale solo se firmata dal partner tecnologico della scuola. Riguarda solo Scrinium, non il registro " +
+	declarationNote = "La presente dichiarazione è efficace solo se firmata dal partner tecnologico della scuola. Riguarda solo Scrinium, non il registro " +
 		"elettronico né il Sistema di IA. Per il registro delle operazioni valgono i limiti della sezione 3."
 	declarationClosing = ", in qualità di partner tecnologico della scuola, dichiara che le misure tecniche e organizzative implementate " +
 		"per la gestione delle utenze pseudonimizzate e della tabella di transcodifica, inclusa la separazione strutturale tra il dominio " +
 		"del registro elettronico (Dominio A) e il dominio del Sistema di IA (Dominio B), sono conformi all'Allegato tecnico al decreto " +
 		"del Ministro dell'istruzione e del merito 6 novembre 2026, n. 215, alle istruzioni documentate dell'Istituzione Scolastica e agli " +
 		"obblighi applicabili in qualità di responsabile del trattamento ai sensi dell'articolo 28 del Regolamento (UE) 2016/679."
-	attestationDraft = "Bozza: vale solo se firmata, acquisito il parere dell'RPD. L'Allegato (§13) chiede una dichiarazione al partner " +
-		"tecnologico della scuola e non disciplina il caso in cui la scuola gestisce il programma direttamente: qui è la scuola ad " +
-		"attestare le misure adottate. Riguarda solo Scrinium, non il registro elettronico né il Sistema di IA."
+	attestationNote = "L'Istituzione Scolastica gestisce Scrinium direttamente. La presente dichiarazione è efficace solo " +
+		"se firmata dal Dirigente Scolastico, acquisito il parere dell'RPD, e auto-attesta le misure adottate " +
+		"dalla scuola. Riguarda solo Scrinium, non il registro elettronico né il Sistema di IA."
 	attestationClosing = "L'Istituzione scolastica attesta che le misure tecniche e organizzative implementate per la gestione delle utenze " +
 		"pseudonimizzate e della tabella di transcodifica in Scrinium, inclusa la separazione strutturale tra il Dominio A e il dominio del " +
 		"Sistema di IA (Dominio B), sono conformi all'Allegato tecnico al decreto del Ministro dell'istruzione e del merito 6 novembre 2026, " +
@@ -158,24 +158,24 @@ func (d *report) wantPartnerDeclaration(p techPartner) {
 	_, parts := cutTight(d.t, d.Sections[hsDeclaration],
 		"Partner tecnologico "+p.Name, "Codice fiscale o partita IVA "+p.TaxCode, "Sede "+p.Address,
 		"Rappresentante "+p.Representative, "Email o PEC "+p.Email,
-		declarationDraft, "Oggetto Impegno minimo",
+		declarationNote, "Oggetto Impegno minimo",
 		"Ruolo privacy", "Separazione dei domini", "Misure di sicurezza", "Sub-responsabili", "Cancellazione / restituzione", "Audit e ispezioni",
 		p.Name+declarationClosing, "Dichiarazione", "Per il partner tecnologico della scuola: "+p.Representative)
 	wantSignature(d.t, "the end of the declaration", parts[len(parts)-1])
-	d.lacks(hsAttestation, attestationDraft, attestationClosing, "Che cosa attesta la scuola", "conformi al presente Allegato")
+	d.lacks(hsAttestation, attestationNote, attestationClosing, "Che cosa attesta la scuola", "conformi al presente Allegato")
 }
 
 // wantSchoolAttestation checks section 2 when the school manages Scrinium.
 func (d *report) wantSchoolAttestation() {
 	d.t.Helper()
 	before, _ := cutTight(d.t, d.Sections[hsAttestation], "Oggetto Che cosa attesta la scuola")
-	if !strings.Contains(before, tight(attestationDraft)) {
-		d.t.Errorf("before the table = %q, want %q", before, attestationDraft)
+	if !strings.Contains(before, tight(attestationNote)) {
+		d.t.Errorf("before the table = %q, want %q", before, attestationNote)
 	}
 	end := d.wantStatements(hsAttestation, "Oggetto Che cosa attesta la scuola", attestationTexts)
 	_, parts := cutTight(d.t, end, attestationClosing, "Attestazione", "Il Dirigente Scolastico")
 	wantSignature(d.t, "the end of the attestation", parts[len(parts)-1])
-	d.lacks(hsDeclaration, declarationDraft, declarationClosing, "Oggetto Impegno minimo", "Per il partner tecnologico della scuola:")
+	d.lacks(hsDeclaration, declarationNote, declarationClosing, "Oggetto Impegno minimo", "Per il partner tecnologico della scuola:")
 }
 
 func TestUS40_SheetWithoutYears(t *testing.T) {

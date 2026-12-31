@@ -23,7 +23,7 @@ delle credenziali.
 | Modello di import degli studenti | — | File Excel da compilare: vedi sotto | DS, Doc | US-12 |
 | Fogli di consegna delle credenziali | — | Vedi sotto | DS, Doc | US-22 |
 | Fascicolo dell'iniziativa | All. §6, §15.3, §15.5 | Documenti da conservare, checklist precompilata, docenti autorizzati, checklist in bianco per il fornitore dell'IA | DS | US-39 |
-| Scheda tecnica della scuola | All. §13, §15.4 | Checklist precompilata, bozza della dichiarazione del partner tecnologico o dell'auto-attestazione della scuola, limiti dichiarati | DS | US-40 |
+| Scheda tecnica della scuola | All. §13, §15.4 | Checklist precompilata, dichiarazione del partner tecnologico o auto-attestazione della scuola, limiti dichiarati | DS | US-40 |
 
 I verbali hanno in testa il logo a sinistra e la scuola a destra; nel piè di
 pagina titolo, numero di pagina, «Generato con Scrinium · un progetto di
@@ -114,8 +114,8 @@ di ogni iniziativa**. Scrinium genera ciò che può:
   firma e, su pagine da staccare, la checklist §15.5 in bianco per il fornitore
   dell'IA;
 - la **scheda tecnica**, una per installazione, da «Anno scolastico» (US-40):
-  checklist §15.4, bozza della dichiarazione del partner tecnologico della scuola
-  (§13) o dell'auto-attestazione della scuola, e **limiti dichiarati**. Va allegata a ogni fascicolo.
+  checklist §15.4, dichiarazione del partner tecnologico della scuola
+  (§13) o auto-attestazione della scuola, e **limiti dichiarati**. Va allegata a ogni fascicolo.
 
 «Sì» compare solo per ciò che Scrinium garantisce o controlla in quel momento; il
 resto è «Sì / No» da cerchiare. Le rotte esposte si confrontano con l'elenco

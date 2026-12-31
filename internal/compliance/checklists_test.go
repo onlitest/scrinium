@@ -280,15 +280,15 @@ func TestDossierDocuments(t *testing.T) {
 
 // The declaration to keep depends on who manages Scrinium.
 func TestDossierDocuments_Management(t *testing.T) {
-	const draft = "Bozza da Scrinium: «Anno scolastico», «Scheda tecnica»."
+	const source = "Da Scrinium: «Anno scolastico», «Scheda tecnica»."
 	for _, c := range []struct {
 		name     string
 		f        facts
 		evidence string
 	}{
-		{"unset", facts{}, "Partner tecnologico della scuola. " + draft},
-		{"school", goodFacts(), "La scuola gestisce Scrinium direttamente: al suo posto, l'auto-attestazione firmata dal Dirigente Scolastico. " + draft},
-		{"partner", partnerFacts(), "Assistenza Fittizia Srl. " + draft},
+		{"unset", facts{}, "Partner tecnologico della scuola. " + source},
+		{"school", goodFacts(), "La scuola gestisce Scrinium direttamente: al suo posto, l'auto-attestazione firmata dal Dirigente Scolastico. " + source},
+		{"partner", partnerFacts(), "Assistenza Fittizia Srl. " + source},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			wantCheck(t, dossierDocuments(c.f, "Fornitore Fittizio Srl"), "Dichiarazione del partner tecnologico della scuola", docs.ToFill, c.evidence)

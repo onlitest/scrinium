@@ -28,7 +28,7 @@ func dossierDocuments(f facts, aiPartner string) []docs.Check {
 			"Partner tecnologico della scuola.",
 			"La scuola gestisce Scrinium direttamente: al suo posto, l'auto-attestazione firmata dal Dirigente Scolastico.",
 			f.partner.Name+".",
-		) + " Bozza da Scrinium: «Anno scolastico», «Scheda tecnica»."},
+		) + " Da Scrinium: «Anno scolastico», «Scheda tecnica»."},
 		{Text: "Dichiarazione del partner tecnologico IA", Evidence: fmt.Sprintf("Partner tecnologico IA: %s (All. §14). Con la checklist allegata a questo fascicolo.", aiPartner)},
 		{Text: "Log e report di audit", Evidence: "Da Scrinium: «Registro», PDF delle consultazioni e report di integrità."},
 		{Text: "Verbale di cancellazione", Evidence: "Da Scrinium, alla chiusura dell'anno scolastico."},

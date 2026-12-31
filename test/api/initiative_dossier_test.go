@@ -44,15 +44,15 @@ type dossierFacts struct {
 // managerEvidence is what the dossier says on the declaration of the school's
 // partner: in the documents to keep and in the checklist of §15.3.
 func managerEvidence(m management) (document, check string) {
-	const draft = "Bozza da Scrinium: «Anno scolastico», «Scheda tecnica»."
+	const source = "Da Scrinium: «Anno scolastico», «Scheda tecnica»."
 	switch m.ManagedBy {
 	case "partner":
-		return m.Partner.Name + ". " + draft, "Partner: " + m.Partner.Name + "."
+		return m.Partner.Name + ". " + source, "Partner: " + m.Partner.Name + "."
 	case "school":
-		return "La scuola gestisce Scrinium direttamente: al suo posto, l'auto-attestazione firmata dal Dirigente Scolastico. " + draft,
+		return "La scuola gestisce Scrinium direttamente: al suo posto, l'auto-attestazione firmata dal Dirigente Scolastico. " + source,
 			"La scuola gestisce Scrinium direttamente: firma un'auto-attestazione, acquisito il parere dell'RPD."
 	default:
-		return "Partner tecnologico della scuola. " + draft, "Indica chi gestisce Scrinium in «Anno scolastico», «Scheda tecnica»."
+		return "Partner tecnologico della scuola. " + source, "Indica chi gestisce Scrinium in «Anno scolastico», «Scheda tecnica»."
 	}
 }
 
