@@ -93,7 +93,7 @@ non sa che cosa la scuola ha firmato e archiviato.
 | Formazione e informativa agli utenti | «Istituzione scolastica. Interazione con l'IA, regole d'uso, divieto di inserire dati personali, canali di segnalazione.» |
 | DPIA | «Dirigente Scolastico, acquisite le valutazioni del DPO (art. 35 GDPR).» |
 | Elenco docenti autorizzati | «Dirigente Scolastico. Sezione 3 di questo fascicolo.» |
-| Dichiarazione del partner tecnologico della scuola | «Partner tecnologico della scuola. Bozza da Scrinium: «Anno scolastico», «Scheda tecnica».» |
+| Dichiarazione del partner tecnologico della scuola | secondo chi gestisce Scrinium (§2.8). Non indicato: «Partner tecnologico della scuola. Bozza da Scrinium: «Anno scolastico», «Scheda tecnica».» Partner: «<denominazione>. Bozza da Scrinium: «Anno scolastico», «Scheda tecnica».» Scuola: «La scuola gestisce Scrinium direttamente: al suo posto, l'auto-attestazione firmata dal Dirigente Scolastico. Bozza da Scrinium: «Anno scolastico», «Scheda tecnica».» |
 | Dichiarazione del partner tecnologico IA | «Partner tecnologico IA: <partner> (All. §14). Con la checklist allegata a questo fascicolo.» |
 | Log e report di audit | «Da Scrinium: «Registro», PDF delle consultazioni e report di integrità.» |
 | Verbale di cancellazione | «Da Scrinium, alla chiusura dell'anno scolastico.» |
@@ -112,7 +112,7 @@ La dichiarazione del partner IA non è nella tabella del §6, ma la chiedono i �
 | DPIA effettuata (con RPD/DPO) | Da compilare | se il campo «Parere dell'RPD/DPO o DPIA» non è vuoto: «Nel verbale di autorizzazione è annotato il parere dell'RPD/DPO.» |
 | Separazione Dominio A (registro) / Dominio B (Sistema IA) verificata | Controllo delle rotte (§2.6) | «Scrinium non ha collegamenti con sistemi IA: verso di loro esce solo un file di pseudonimi scaricato da una persona.»; se fallito il testo del §2.6 |
 | Tabella di transcodifica collocata nel registro/anagrafica (Dominio A) | Da compilare | «La tabella è in Scrinium, su un'installazione della scuola, in un archivio cifrato (DM 215/2026, art. 6, c. 14). Collocazione da confermare con l'RPD.» |
-| Dichiarazione del partner tecnologico della scuola acquisita | Da compilare | «Se la scuola ha installato Scrinium in autonomia, il decreto non specifica chi la firma: da decidere con l'RPD.» |
+| Dichiarazione del partner tecnologico della scuola acquisita | Da compilare | secondo chi gestisce Scrinium (§2.8). Non indicato: «Indica chi gestisce Scrinium in «Anno scolastico», «Scheda tecnica».» Partner: «Partner: <denominazione>.» Scuola: «La scuola gestisce Scrinium direttamente: firma un'auto-attestazione, acquisito il parere dell'RPD.» |
 | Dichiarazione del partner tecnologico IA acquisita | Da compilare | «Partner: <partner>.» |
 | Accessi limitati a Dirigente Scolastico e Docenti interessati (ACL nominative) | «Sì» | «Docenti abilitati: N. Nomi e periodi nella sezione 3.» (N = righe della sezione 3) |
 | Log accessi alla tabella attivi e verificabili | Verifica della catena | «Righe del registro controllate: N, nessuna alterazione rilevata.» o «Alterazione rilevata alla riga n. N del registro.» Consultazioni e prove le controlla il report di integrità ([fetta 7, §5](fetta-7.md#5-verifica-dellintegrità-us-30)) |
@@ -181,17 +181,63 @@ Colonne «Requisito», «Attuato», «Evidenza tecnica»; 10 voci:
 | Cifratura a riposo o misure equivalenti per tabella e backup | «Sì» | «Nomi degli studenti, pseudonimi e password iniziali sono cifrati con AES-256-GCM. Le chiavi si aprono con la password degli utenti abilitati o con il foglio di recupero. Gli altri dati, anche nei backup, non sono cifrati da Scrinium. Ultimo backup: GG/MM/AAAA.» (o «Nessun backup eseguito.») |
 | Logging completo, immodificabile, di accessi/modifiche/export/cancellazioni | «No» se la verifica della catena fallisce, altrimenti da compilare: in locale il registro non è immodificabile in senso assoluto | «Registra ricerche, export, stampe, modifiche e cancellazioni, non gli elenchi solo visualizzati. Catena di impronte SHA-256 con firma Ed25519: rileva le righe alterate, ma non impedisce di alterarle né si accorge se mancano le ultime (sezione 3). Da valutare con l'RPD.» poi «Ancoraggio OpenTimestamps attivo.» o «Ancoraggio OpenTimestamps non attivo.» |
 | Funzione di cancellazione irreversibile con report finale | «Sì» | «La chiusura dell'anno distrugge la chiave di epoca. Distrutto anche il foglio di recupero, pseudonimi e password dell'anno non si aprono più, nemmeno dai backup. I nomi degli studenti restano fino alla pulizia degli studenti. Verbali di cancellazione prodotti: N.» (chiusure e pulizie degli studenti) |
-| Gestione sub-responsabili e conformità art. 28 GDPR | Da compilare | «Scrinium non invia dati personali a fornitori: il file degli pseudonimi lo trasmette la scuola. Chi installa o assiste per conto della scuola può essere responsabile del trattamento (art. 28).» |
+| Gestione sub-responsabili e conformità art. 28 GDPR | Da compilare | «Scrinium non invia dati personali a fornitori: il file degli pseudonimi lo trasmette la scuola.» seguito, con un partner, da «Partner tecnologico della scuola: <denominazione>. La designazione a responsabile del trattamento (art. 28) e gli eventuali sub-responsabili vanno verificati dalla scuola.» e, se gestisce la scuola, da «La scuola gestisce Scrinium direttamente, senza un responsabile esterno.» |
 
-**«2. Dichiarazione del partner tecnologico della scuola (All. §13)».** Prima:
-«Bozza: vale solo se firmata. La rilascia il partner tecnologico della scuola, se
-c'è. Se la scuola ha installato Scrinium in autonomia, il decreto non specifica chi la firma:
-da decidere con l'RPD.» Poi la tabella «Oggetto», «Impegno minimo», con i sei
-oggetti dell'Allegato e il loro testo: «Ruolo privacy», «Separazione dei domini»,
-«Misure di sicurezza», «Sub-responsabili», «Cancellazione / restituzione», «Audit
-e ispezioni». Poi la formula di chiusura dell'Allegato («Il partner tecnologico
-della scuola dichiara che…») e «Dichiarazione», «Per il partner tecnologico della
-scuola», data e firma.
+**Sezione 2: dichiarazione o auto-attestazione.** L'Allegato (§13) chiede la
+dichiarazione al partner tecnologico della scuola; non dice che cosa fare quando
+la scuola gestisce il programma da sola. La sezione 2 dipende quindi da **chi
+gestisce Scrinium** (§2.8), che va indicato prima di scaricare la scheda.
+
+*Un partner tecnologico.* Titolo «2. Dichiarazione del partner tecnologico della
+scuola (All. §13)». Nell'ordine:
+
+1. le righe «Partner tecnologico» (denominazione), «Codice fiscale o partita IVA»,
+   «Sede», «Rappresentante», «Email o PEC»;
+2. «Bozza: vale solo se firmata dal partner tecnologico della scuola. Riguarda solo
+   Scrinium, non il registro elettronico né il Sistema di IA. Per il registro delle
+   operazioni valgono i limiti della sezione 3.»;
+3. la tabella «Oggetto», «Impegno minimo» con i sei oggetti dell'Allegato e il loro
+   testo: «Ruolo privacy», «Separazione dei domini», «Misure di sicurezza»,
+   «Sub-responsabili», «Cancellazione / restituzione», «Audit e ispezioni»;
+4. la formula di chiusura dell'Allegato, con il nome del partner e il riferimento
+   per esteso al posto di «presente Allegato»: «<denominazione>, in qualità di
+   partner tecnologico della scuola, dichiara che le misure tecniche e organizzative
+   implementate per la gestione delle utenze pseudonimizzate e della tabella di
+   transcodifica, inclusa la separazione strutturale tra il dominio del registro
+   elettronico (Dominio A) e il dominio del Sistema di IA (Dominio B), sono conformi
+   all'Allegato tecnico al decreto del Ministro dell'istruzione e del merito 6
+   novembre 2026, n. 215, alle istruzioni documentate dell'Istituzione Scolastica e
+   agli obblighi applicabili in qualità di responsabile del trattamento ai sensi
+   dell'articolo 28 del Regolamento (UE) 2016/679.»;
+5. «Dichiarazione», «Per il partner tecnologico della scuola: <rappresentante>»,
+   data e firma.
+
+*La scuola.* Titolo «2. Auto-attestazione dell'Istituzione scolastica». Nell'ordine:
+
+1. «Bozza: vale solo se firmata, acquisito il parere dell'RPD. L'Allegato (§13)
+   chiede una dichiarazione al partner tecnologico della scuola e non disciplina il
+   caso in cui la scuola gestisce il programma direttamente: qui è la scuola ad
+   attestare le misure adottate. Riguarda solo Scrinium, non il registro elettronico
+   né il Sistema di IA.»;
+2. la tabella «Oggetto», «Che cosa attesta la scuola»:
+
+| Oggetto | Testo |
+|---|---|
+| Ruolo privacy | «L'Istituzione scolastica, titolare del trattamento, installa e gestisce Scrinium direttamente. Nessun soggetto esterno accede alla tabella di transcodifica per configurazione o manutenzione.» |
+| Separazione dei domini | «Attesta che la tabella di transcodifica è custodita esclusivamente nel Dominio A e che non esistono percorsi tecnici — API, query, viste, export, job ETL — attraverso i quali il Dominio B possa accedere ai dati identificativi.» |
+| Misure di sicurezza | «Attesta l'adozione di misure tecniche e organizzative ai sensi dell'art. 32 GDPR. In particolare, segregazione degli accessi, cifratura dei dati identificativi, registro delle operazioni che rende rilevabili le alterazioni nei limiti della sezione 3, custodia protetta dei backup, procedure di cancellazione irreversibile.» |
+| Affidamento a terzi | «Se affiderà installazione o assistenza a un soggetto esterno che può accedere ai dati, si impegna a designarlo responsabile del trattamento ai sensi dell'art. 28 GDPR e ad acquisirne la dichiarazione (All. §13).» |
+| Cancellazione | «Si impegna alla cancellazione irreversibile della tabella di transcodifica al termine dell'anno scolastico, con produzione del verbale.» |
+| Verifiche | «Conserva le informazioni necessarie a dimostrare il rispetto degli obblighi e le mette a disposizione dell'RPD e delle autorità competenti.» |
+
+3. «L'Istituzione scolastica attesta che le misure tecniche e organizzative
+   implementate per la gestione delle utenze pseudonimizzate e della tabella di
+   transcodifica in Scrinium, inclusa la separazione strutturale tra il Dominio A e
+   il dominio del Sistema di IA (Dominio B), sono conformi all'Allegato tecnico al
+   decreto del Ministro dell'istruzione e del merito 6 novembre 2026, n. 215, e agli
+   obblighi applicabili in qualità di titolare del trattamento ai sensi degli
+   articoli 24 e 32 del Regolamento (UE) 2016/679.»;
+4. «Attestazione», «Il Dirigente Scolastico», data e firma.
 
 **«3. Limiti dichiarati».** Tabella «Limite», «Che cosa significa»: un punto per
 ciascuno dei [limiti dichiarati](../09-sicurezza-e-conformita.md#limiti-dichiarati),
@@ -226,16 +272,64 @@ fascicolo».
 
 **Scheda tecnica.** In `/anno`, dopo «Anni aperti», sezione `h2` «Scheda tecnica»,
 anche senza anni aperti, assente mentre si mostra il foglio di recupero. Testo:
-«Un PDF che vale per tutte le iniziative: la checklist tecnica (§15.4), la bozza
-della dichiarazione del partner tecnologico della scuola (§13) e i limiti
-dichiarati. Allegalo al fascicolo di ogni iniziativa.» Pulsante «Scarica la scheda
-tecnica».
+«Un PDF che vale per tutte le iniziative: la checklist tecnica (§15.4), la
+dichiarazione da firmare (§13) e i limiti dichiarati. Allegalo al fascicolo di ogni
+iniziativa.» Pulsante «Scarica la scheda tecnica». Prima va indicato chi gestisce
+Scrinium: §2.8.
 
 In entrambe, sotto: «Il download viene registrato.» Errore, con `role="alert"`:
 «Non è stato possibile scaricare il PDF: riprova tra poco.» Nel Registro le
 operazioni si chiamano «Fascicolo dell'iniziativa scaricato» (tipo «Iniziative
 IA») e «Scheda tecnica scaricata» (tipo «Scheda tecnica»). Le righe già scritte
 del vecchio kit restano «Kit di conformità scaricato».
+
+### 2.8 Chi gestisce Scrinium
+
+Il DS indica chi installa e gestisce Scrinium: la scuola o un partner tecnologico.
+La scelta è **esplicita**: senza una risposta la scheda non si scarica, perché un
+campo dimenticato farebbe attestare alla scuola misure gestite da altri. È un dato
+della scuola, si può cambiare quando serve e non riguarda i PDF già scaricati.
+
+**API** (solo DS). `GET /api/v1/school/management` risponde
+`{"managed_by": null, "partner": null}` finché non si è scelto. `PUT` sullo stesso
+percorso vuole `managed_by` (`"school"` o `"partner"`) e `partner`:
+
+- con `"school"`, `partner` è `null` o assente (altrimenti 400 su `partner`); i dati
+  di un partner precedente si cancellano;
+- con `"partner"`, `partner` è un oggetto con cinque testi obbligatori, senza spazi
+  ai bordi: `name` (1–200 caratteri), `tax_code` (tolti gli spazi e reso maiuscolo,
+  8–16 lettere o cifre: vale anche per una partita IVA estera), `address` (1–300),
+  `representative` (1–200), `email` (al massimo 254, un solo `@` con testo prima e
+  dopo, senza spazi).
+
+Un valore mancante o non valido dà 400 `invalid_request` con il nome del campo:
+`managed_by`, `partner`, `partner.name`, `partner.tax_code`, `partner.address`,
+`partner.representative`, `partner.email`. `PUT` risponde 200 con i dati salvati e
+scrive `school.management_updated` nel registro, con il solo `managed_by` e senza i
+dati del partner. `POST /api/v1/technical-sheet` senza una scelta risponde 409
+`management_not_set` e non scrive nel registro. Il fascicolo si scarica comunque.
+
+**Pagina «Anno scolastico», riquadro «Scheda tecnica».** Testo: «Un PDF che vale
+per tutte le iniziative: la checklist tecnica (§15.4), la dichiarazione da firmare
+(§13) e i limiti dichiarati. Allegalo al fascicolo di ogni iniziativa.» Poi:
+
+- gruppo di scelte «Chi installa e gestisce Scrinium?», con «La scuola» e «Un
+  partner tecnologico» e la nota «È un partner tecnologico anche chi fa solo
+  assistenza, se può accedere ai dati.» All'inizio nessuna è selezionata;
+- con «La scuola»: «La scheda conterrà un'auto-attestazione della scuola, che firma
+  il Dirigente Scolastico. Il decreto non prevede questo caso: chiedi prima il parere
+  dell'RPD.»;
+- con «Un partner tecnologico»: «La scheda conterrà la dichiarazione del partner, che
+  la firma.» e i campi «Denominazione», «Codice fiscale o partita IVA», «Sede»,
+  «Rappresentante che firma», «Email o PEC», tutti obbligatori;
+- «Salva», attivo solo se c'è qualcosa da salvare; poi «Dati salvati.». Un campo non
+  valido mostra il suo messaggio: «Campo obbligatorio.», «Scrivi da 8 a 16 lettere o
+  cifre.», «Scrivi un indirizzo email valido.»;
+- «Scarica la scheda tecnica», disattivato finché la scelta non è salvata o ci sono
+  modifiche, con la nota «Salva chi gestisce Scrinium per scaricare la scheda.»
+
+Se il caricamento fallisce: «Non è stato possibile caricare i dati.» e «Riprova».
+Nel «Registro» l'operazione si chiama «Gestione di Scrinium indicata».
 
 ## 3. Accessibilità
 

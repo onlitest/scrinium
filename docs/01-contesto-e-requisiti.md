@@ -64,7 +64,7 @@ su ciascuno.
 | A3 | Log oltre la cancellazione | I log vanno conservati, la tabella distrutta: log in chiaro la ricostruirebbero | Negli audit gli ID sono HMAC con chiave dell'anno e i valori prima/dopo cifrati con la chiave dell'anno, distrutte a fine anno | No |
 | A4 | Consegna dello pseudonimo | La norma non specifica come lo studente riceve l'utenza | Foglio stampato in classe da un docente abilitato, tracciato come reidentificazione | Sì: layout e testi |
 | A5 | Iniziative oltre l'anno | DM art. 6 c.15 «in ogni caso, cancellati irreversibilmente» e All. §11 «diversi per anno scolastico» vs All. §4 p.6, che ammette una conservazione ulteriore motivata e documentata | Alla chiusura il DS decide per ogni iniziativa; la proroga con le stesse credenziali è sconsigliata, richiede una motivazione e finisce nel verbale | Sì: scelta del DS |
-| A6 | Dichiarazione del partner della scuola | All. §13 la chiede al partner tecnologico della scuola, ma se la scuola installa Scrinium in autonomia quel partner non c'è | La scheda tecnica contiene una bozza da firmare; chi la firma lo decide la scuola con l'RPD | No |
+| A6 | Dichiarazione del partner della scuola | All. §13 la chiede al partner tecnologico della scuola, ma se la scuola installa Scrinium in autonomia quel partner non c'è | Il DS indica chi gestisce Scrinium. Con un partner la scheda tecnica contiene la sua dichiarazione; altrimenti un'auto-attestazione della scuola, da firmare acquisito il parere dell'RPD | Sì: scelta del DS |
 
 ## Ruoli
 

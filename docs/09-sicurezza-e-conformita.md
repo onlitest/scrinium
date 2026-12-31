@@ -149,5 +149,5 @@ manuale con lettore di schermo prima della 1.0.
 | Aspetto | Desktop e server d'istituto |
 |---|---|
 | Ruolo degli autori | Non trattano dati; un integratore che installa o assiste diventa responsabile ex art. 28 GDPR |
-| Dichiarazione §13 e checklist §15.4 | Auto-attestazione della scuola con la scheda tecnica |
+| Dichiarazione §13 e checklist §15.4 | Nella scheda tecnica: dichiarazione del partner tecnologico, se c'è, altrimenti auto-attestazione della scuola (interpretazione, da confermare con l'RPD) |
 | Hosting | PC o server della scuola, in Italia |

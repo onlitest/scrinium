@@ -19,6 +19,7 @@ epoca dell'anno si deriva la chiave di audit (vedi
 ```mermaid
 erDiagram
   SCHOOL ||--o{ APP_USER : ha
+  SCHOOL ||--o| SCHOOL_MANAGEMENT : "gestita da"
   SCHOOL ||--o{ SCHOOL_YEAR : ha
   SCHOOL ||--o{ STUDENT : ha
   APP_USER ||--o{ ACTIVATION_CODE : riceve
@@ -55,6 +56,15 @@ erDiagram
     text name
     text dpo "facoltativo"
     text training_info "facoltativo"
+  }
+  SCHOOL_MANAGEMENT {
+    text school_id PK, FK
+    text managed_by "school | partner"
+    text partner_name "vuoto senza partner, come i seguenti"
+    text partner_tax_code
+    text partner_address
+    text partner_representative
+    text partner_email
   }
   APP_USER {
     text id PK
@@ -277,6 +287,11 @@ tabelle, è indicato solo dove conta. Restano fuori le tabelle senza relazioni:
 ### school
 Una riga in locale. `code` (codice meccanografico, `^[A-Z]{4}[A-Z0-9]{6}$`
 dopo trim e maiuscole) e `name` obbligatori (US-02).
+
+### school_management
+Chi installa e gestisce Scrinium (US-40). Senza riga il DS non ha ancora scelto.
+`managed_by` ∈ {`school`, `partner`}; i dati del partner sono in chiaro, come quelli
+della scuola, e vuoti con `school`.
 
 ### app_user
 - `role` ∈ {`principal`, `teacher`}. Nessun ruolo ATA.

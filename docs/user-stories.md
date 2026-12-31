@@ -271,7 +271,8 @@ Regole valide per tutte le storie:
 - [ ] Nessun nome di studente e nessuno pseudonimo; la generazione finisce in `AUDIT_LOG`.
 
 **US-40 · Scaricare la scheda tecnica della scuola** — Come DS, voglio un documento tecnico che valga per tutte le iniziative, così da allegarlo a ogni fascicolo.
-- [ ] Un PDF per installazione: checklist §15.4, bozza della dichiarazione del partner tecnologico della scuola (§13), limiti dichiarati.
+- [ ] Un PDF per installazione: checklist §15.4, dichiarazione da firmare (§13), limiti dichiarati.
+- [ ] Il DS indica chi gestisce Scrinium: con un partner tecnologico la dichiarazione riporta i suoi dati e la firma lui; altrimenti la scuola auto-attesta e firma il DS. Senza una scelta la scheda non si scarica.
 - [ ] Il controllo di non-ricongiungimento confronta le rotte dell'installazione in uso con l'elenco approvato della versione; le rotte si elencano solo se il controllo fallisce.
 - [ ] La generazione finisce in `AUDIT_LOG`.
 

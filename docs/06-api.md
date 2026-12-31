@@ -188,6 +188,7 @@ invitato si attiva con le rotte `activation/*` della fetta 1.
 | `GET /api/v1/deletion-reports`, `GET …/{report_id}/pdf` | | DS | Verbali di cancellazione e di pulizia | US-36, US-15 |
 | `GET /api/v1/students/cleanup`, `POST /api/v1/students/cleanup` | 🔐 (POST) | DS | Studenti non associati a iniziative in corso; cancella e ruota la chiave anagrafica tra due backup | US-15 |
 | `GET /api/v1/school`, `PUT /api/v1/school` | | DS | Testi comuni ai verbali (RPD/DPO, informativa) | US-17 |
+| `GET /api/v1/school/management`, `PUT /api/v1/school/management` | | DS | Chi gestisce Scrinium: la scuola o un partner tecnologico, con i suoi dati ([fetta 8, §2.8](specs/fetta-8.md#28-chi-gestisce-scrinium)) | US-40 |
 | `GET /api/v1/initiatives/{initiative_id}/authorization`, `PUT …`, `GET …/authorization-report` | | DS | Dati facoltativi e PDF secondo il modello §15.1 | US-17 |
 
 ### Fetta 7 (implementati)
