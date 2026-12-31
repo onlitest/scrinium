@@ -251,7 +251,7 @@ erDiagram
 Il diagramma mostra i campi principali; `school_id`, presente in quasi tutte le
 tabelle, è indicato solo dove conta. Restano fuori le tabelle senza relazioni:
 `audit_log`, che registra ogni scrittura su ogni tabella (vedi
-[05](05-audit-e-log.md)), `anchoring_state`, `backup_state`, `keystore_binding` e `keystore_key`.
+[05](05-audit-e-log.md)), `anchoring_state`, `update_state`, `backup_state`, `keystore_binding` e `keystore_key`.
 
 ## Convenzioni
 
@@ -537,6 +537,12 @@ stato, prova e conferma.
 ### anchoring_state
 Una riga sola: ancoraggio attivo o no e ultimo invio non riuscito.
 
+### update_state
+
+Una sola riga (`id` = 1): `enabled`, `checked_at`, `last_error_at` e `feed`, l'ultimo
+`updates.json` ricevuto dal sito ([specifica](specs/aggiornamenti.md)). Tutto in chiaro:
+non contiene dati della scuola.
+
 ### integrity_report
 Esito di ogni report di integrità, firmato con la chiave dell'applicazione: il
 PDF si rigenera da qui. Append-only, con trigger.
@@ -560,3 +566,4 @@ PDF si rigenera da qui. Append-only, con trigger.
 | 00013 | `consultation.device`; `audit_anchor`, `anchoring_state`, `integrity_report` | US-29, US-30, US-31 |
 | 00014 | `initiative.student_instructions` | US-16, US-22 |
 | 00015 | `initiative.template_id`, `template_params`; `credential.export_pending`, `exported_at`, `withdrawn_at` | US-42 |
+| 00016 | `update_state` | US-43 |

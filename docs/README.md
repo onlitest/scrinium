@@ -32,6 +32,7 @@ della **fase 1 (servizio locale)**: app desktop e server d'istituto.
 | — | [Specifica della fetta 7](specs/fetta-7.md) | Consultazione del registro, verifica dell'integrità e ancoraggio |
 | — | [Specifica della fetta 8](specs/fetta-8.md) | Fascicolo dell'iniziativa, scheda tecnica, controllo dell'accessibilità |
 | — | [Specifica «Iniziative da modello»](specs/modelli-iniziativa.md) | Modelli per piattaforma, a partire da Google Workspace |
+| — | [Specifica «Avviso di nuova versione»](specs/aggiornamenti.md) | Controllo delle versioni, impostazione e avvisi al DS |
 | — | [Specifica della dashboard](specs/dashboard.md) | Riquadri di lavoro della dashboard |
 | — | [Specifica «Informazioni»](specs/informazioni.md) | Pagina «Informazioni», presenza di Onlitest APS e link esterni |
 | — | [Specifica del rilascio](specs/rilascio.md) | Comando `make release`, pipeline del tag e aggiornamento del sito |

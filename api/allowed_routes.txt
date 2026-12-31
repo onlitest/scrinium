@@ -144,6 +144,13 @@ GET /api/v1/audit/anchoring
 PUT /api/v1/audit/anchoring
 GET /api/v1/audit/anchors
 GET /api/v1/audit/anchors/{anchor_id}/proof
+
+# New versions of Scrinium (docs/specs/aggiornamenti.md; principal only). The
+# server downloads a file that is the same for everyone: these routes carry
+# versions and texts of the site, never data of the school.
+GET /api/v1/updates
+PUT /api/v1/updates
+POST /api/v1/updates/check
 GET /api/v1/audit/integrity-reports
 POST /api/v1/audit/integrity-reports
 GET /api/v1/audit/integrity-reports/{report_id}/pdf

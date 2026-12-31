@@ -1,7 +1,8 @@
 # Specifica · Riquadri della dashboard
 
 `/dashboard` è la prima pagina dopo l'accesso. Dall'alto: `h1` «Dashboard», gli
-avvisi per il DS (descritti nelle specifiche delle fette 2–5), i riquadri di
+avvisi per il DS (descritti nelle specifiche delle fette 2–5 e in
+[Avviso di nuova versione](aggiornamenti.md#62-dashboard)), i riquadri di
 lavoro e, per ultimo, il riquadro di Onlitest APS
 ([specifica](informazioni.md#23-riquadro-nella-dashboard)).
 

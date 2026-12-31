@@ -200,6 +200,8 @@ invitato si attiva con le rotte `activation/*` della fetta 1.
 | `GET /api/v1/audit/integrity-reports`, `POST …`, `GET …/{report_id}/pdf` | | DS | Report di integrità firmati | US-30 |
 | `GET /api/v1/audit/anchoring`, `PUT …` | | DS | Stato dell'ancoraggio, attivo o disattivato | US-31 |
 | `GET /api/v1/audit/anchors`, `GET …/{anchor_id}/proof` | | DS | Ancore e prova `.ots` da scaricare | US-31 |
+| `GET /api/v1/updates`, `PUT …` | | DS | Avviso di nuova versione: stato, novità, attivo o disattivato | US-43 |
+| `POST /api/v1/updates/check` | | DS | Controlla adesso se c'è una nuova versione | US-43 |
 
 `POST /api/v1/audit/verify`, dalla fetta 1, ora controlla anche consultazioni e
 prove OpenTimestamps.

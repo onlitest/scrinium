@@ -287,6 +287,15 @@ Regole valide per tutte le storie:
 
 > Vedi la [specifica](specs/informazioni.md).
 
+**US-43 · Sapere se c'è una nuova versione** — Come DS, voglio che Scrinium mi avvisi quando esce una nuova versione, così da ricevere le correzioni, comprese quelle di sicurezza.
+- [ ] Una finestra dice quale versione è uscita, che cosa cambia e dove scaricarla; chiusa la finestra, resta un avviso nella dashboard.
+- [ ] Il sito può segnalare un problema di una versione precisa, con una gravità.
+- [ ] Il controllo si disattiva; da disattivato non esce nessuna richiesta.
+- [ ] La richiesta è uguale per tutti: non contiene la versione in uso né dati della scuola.
+- [ ] Scrinium non scarica e non installa nulla da solo.
+
+> Vedi la [specifica](specs/aggiornamenti.md).
+
 ## 9. Backup e recupero
 
 **US-32 · Fare un backup** — Come DS, voglio salvare un backup su una chiavetta o su un NAS, così da non perdere i dati se il PC si rompe.

@@ -6,9 +6,9 @@ scrivergli, anche per segnalare un errore, senza che questo intralci il lavoro
 
 ## 1. Regole
 
-- Nessun tracciamento e nessuna richiesta di rete verso l'esterno: testi e
-  immagini sono dentro l'app. Un sito o la posta si aprono solo con un clic.
-- Mai una finestra a comparsa, mai sopra gli avvisi di lavoro.
+- Nessun tracciamento e nessuna richiesta di rete verso l'esterno, tranne il
+  [controllo delle versioni](aggiornamenti.md): testi e immagini sono dentro l'app. Un sito o la posta si aprono solo con un clic.
+- Mai una finestra a comparsa su Onlitest, mai sopra gli avvisi di lavoro.
 - Mai in ciò che si stampa o si consegna: tagliandi, verbali, fascicolo, scheda
   tecnica. Lì resta solo il piè di pagina dei PDF già previsto.
 - Il nome per esteso è sempre «Onlitest APS».
@@ -25,7 +25,8 @@ anche alla larghezza minima della barra. È testo, non il logo.
 
 Titolo della scheda «Informazioni · Scrinium», `h1` «Informazioni su Scrinium».
 Per tutti gli utenti con la sessione aperta, anche se aspettano ancora le chiavi
-(come `/account`). Quattro sezioni `h2`:
+(come `/account`). Quattro sezioni `h2`; per il DS, dopo la prima, c'è anche
+«Aggiornamenti» ([specifica](aggiornamenti.md#63-pagina-informazioni)):
 
 1. **Il programma.** «Versione» seguita da `version` di `GET /api/v1/health`; se
    la richiesta non riesce la riga manca, il resto della pagina resta. «Software
@@ -113,6 +114,8 @@ errore», che apre la spiegazione dei due modi sul sito, e «Scrinium su GitHub�
 | Guide all'uso | `https://scrinium.onlitest.it/docs/` |
 | Una guida di §2.4 | `https://scrinium.onlitest.it/docs/guide/<guida>/` |
 | Modulo «Usiamo Scrinium» | `https://scrinium.onlitest.it/usiamo-scrinium/` |
+| Scaricare una nuova versione | `https://scrinium.onlitest.it/scarica/` |
+| Tutte le versioni | `https://scrinium.onlitest.it/docs/riferimento/versioni/` |
 | Errore, per email | `mailto:scrinium@onlitest.it` con oggetto «Errore in Scrinium» e corpo da completare |
 | Errore, su GitHub | `https://github.com/onlitest/scrinium/issues/new/choose` |
 | Errore, spiegazione sul sito | `https://scrinium.onlitest.it/contatti/#errori`, solo dal menu «Help» |
@@ -140,7 +143,7 @@ spazi aggiunti, caratteri di controllo, apostrofi non codificati e query malform
 
 - `web/src/app/core/links.ts`: costanti `SOURCE_URL`, `SCHOOLS_URL`,
   `USAGE_URL`, `ISSUE_URL`, `ISSUE_EMAIL`,
-  `ISSUE_MAILTO`, `GUIDES_URL`; `GUIDES`, oggetto guida → titolo con una riga
+  `ISSUE_MAILTO`, `DOWNLOAD_URL`, `RELEASES_URL`, `GUIDES_URL`; `GUIDES`, oggetto guida → titolo con una riga
   `'<guida>': '<titolo>'` per guida; tipo `GuideName`; `guideUrl(guide)`.
 - `internal/links`: `Guides() []string`, gli indirizzi delle guide; `GuidesHome`;
   `Report`, la spiegazione sul sito, che `Allowed` rifiuta perché nessuna pagina la

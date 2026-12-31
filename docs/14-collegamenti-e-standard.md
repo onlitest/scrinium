@@ -13,13 +13,14 @@ ogni collegamento, chi riceve la richiesta vede l'indirizzo di rete.
 |---|---|---|---|---|
 | **Calendari OpenTimestamps** (`a.pool.opentimestamps.org`, `b.pool.opentimestamps.org`, `a.pool.eternitywall.com`) | Datano il registro con una prova esterna (US-31) | Una volta al giorno, poi ogni ora finché la prova non è confermata | Un'impronta SHA-256 di 32 byte; per la conferma, un'altra impronta ricavata dalla prova | «Registro» → «Integrità» → «Ancora il registro ogni giorno», oppure `SCRINIUM_OTS_CALENDARS=off` |
 | **Explorer Bitcoin** (`blockstream.info`, `mempool.space`) | Danno l'intestazione del blocco con cui si controlla una prova (US-30) | Solo quando il DS preme «Verifica adesso», con l'ancoraggio attivo | Il numero del blocco e il suo hash, che sono pubblici | Come sopra, oppure `SCRINIUM_BITCOIN_EXPLORERS=off` |
+| **Sito di Scrinium** (`scrinium.onlitest.it`) | Dice se c'è una versione più recente (US-43) | Una volta al giorno, o quando il DS preme «Controlla adesso» | La richiesta di un file uguale per tutti, senza la versione in uso | «Informazioni» → «Aggiornamenti» → «Avvisami delle nuove versioni», oppure `SCRINIUM_UPDATES_URL=off` |
 | **IdP OpenID Connect della scuola** (previsto, facoltativo) | Accesso con l'account d'istituto al posto di quello di Scrinium | A ogni accesso e a ogni conferma dell'identità | La richiesta di accesso; mai la password di Scrinium | È spento: si usa solo con `SCRINIUM_OIDC_ISSUER` ([12](12-autenticazione-oidc.md)) |
 
 I calendari rispondono con prove che indicano un loro sottodominio
 (`*.calendar.opentimestamps.org`, `*.calendar.eternitywall.com`,
 `*.calendar.catallaxy.com`): la conferma si chiede lì. Un firewall che filtra le
-uscite deve ammettere questi domini, i tre qui sopra e i due explorer, sulla
-porta 443. Regole esatte nella
+uscite deve ammettere questi domini, i tre qui sopra, i due explorer e il sito di
+Scrinium, sulla porta 443. Regole esatte nella
 [specifica della fetta 7, §4.2](specs/fetta-7.md#42-il-job).
 
 Una prova si controlla anche **senza explorer**: Scrinium mostra il numero del
@@ -34,7 +35,9 @@ OpenTimestamps o con un proprio nodo Bitcoin.
 - **Browser**: la pagina parla solo con Scrinium. La Content Security Policy
   (`default-src 'self'`) blocca il resto; caratteri, icone e WebAssembly sono
   dentro il programma.
-- **Statistiche, segnalazione di errori, aggiornamenti automatici**: assenti.
+- **Statistiche, invio automatico di errori, installazione di aggiornamenti**: assenti.
+  Scrinium avvisa di una nuova versione, ma la scarica e la installa una persona
+  ([specifica](specs/aggiornamenti.md)).
 - **App desktop**: la voce del menu Aiuto apre la pagina del progetto nel browser
   di sistema, solo quando la si sceglie.
 - **Link della pagina «Informazioni» e della dashboard**: aprono il sito di Onlitest,

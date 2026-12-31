@@ -54,6 +54,7 @@ tags:
   - name: classes
   - name: students
   - name: audit
+  - name: updates
   - name: initiatives
   - name: credentials
   - name: users
@@ -3135,6 +3136,105 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /api/v1/updates:
+    get:
+      tags: [updates]
+      operationId: getUpdates
+      description: |
+        Newer versions of Scrinium and notices about the one in use, from the last
+        file downloaded from the site (US-43). It makes no request. Principal only.
+      responses:
+        "200":
+          description: "OK."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Updates" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    put:
+      tags: [updates]
+      operationId: setUpdates
+      description: |
+        Turns the daily check on or off. A change is audited as `updates.enabled` or
+        `updates.disabled`. Turning it off deletes what was downloaded; turning it on
+        starts a check in the background. Principal only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: "OK."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Updates" }
+        "400":
+          description: "`invalid_request`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`updates_unavailable`: this installation has no address to check."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/updates/check:
+    post:
+      tags: [updates]
+      operationId: checkUpdates
+      description: |
+        Downloads the file now and answers with the new state. Principal only.
+      responses:
+        "200":
+          description: "OK."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Updates" }
+        "401":
+          description: "`unauthenticated`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`forbidden`: principal only."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`updates_unavailable`; `updates_disabled`: the principal turned the check off."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "502":
+          description: "`updates_unreachable`: no answer, or not a valid file. What was known stays."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
   /api/v1/audit/anchors:
     get:
       tags: [audit]
@@ -3454,6 +3554,46 @@ components:
                 seq: { type: integer }
                 block_height: { type: integer }
                 block_time: { type: [string, "null"], format: date-time, description: Null when the block was not checked }
+    Updates:
+      type: object
+      required: [available, enabled, current, checked_at, last_error_at, outdated, versions, notices]
+      properties:
+        available: { type: boolean, description: The installation has an address to check }
+        enabled: { type: boolean }
+        current: { type: string, description: "Version in use, without the leading `v` and the suffix of later builds" }
+        checked_at: { type: [string, "null"], format: date-time, description: Last successful check }
+        last_error_at: { type: [string, "null"], format: date-time, description: Null after a successful check }
+        outdated: { type: boolean }
+        versions:
+          description: Versions newer than the one in use, newest first
+          type: array
+          items: { $ref: "#/components/schemas/AppVersion" }
+        notices:
+          description: Notices about the version in use, the most severe first
+          type: array
+          items: { $ref: "#/components/schemas/UpdateNotice" }
+    AppVersion:
+      type: object
+      required: [version, date, changes]
+      properties:
+        version: { type: string }
+        date: { type: string, format: date }
+        changes:
+          type: array
+          items:
+            type: object
+            required: [title, items]
+            properties:
+              title: { type: string, description: May be empty }
+              items: { type: array, items: { type: string } }
+    UpdateNotice:
+      type: object
+      required: [id, severity, title, text]
+      properties:
+        id: { type: string }
+        severity: { type: string, enum: [info, warning, critical] }
+        title: { type: string }
+        text: { type: string, description: Plain text }
     Anchoring:
       type: object
       required: [available, enabled, queued, submitted, confirmed, last_error_at]

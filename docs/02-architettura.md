@@ -113,6 +113,7 @@ di ricerca, conta per utente e non per indirizzo.
 | `SCRINIUM_BACKUP_DIR` | — | Cartella dei backup, che deve già esistere. In server è l'unico modo per attivarli; in desktop, se manca, la sceglie il DS |
 | `SCRINIUM_OTS_CALENDARS` | tre calendari pubblici | Calendari OpenTimestamps, separati da virgole; `off` = ancoraggio non disponibile |
 | `SCRINIUM_BITCOIN_EXPLORERS` | `https://blockstream.info/api`, `https://mempool.space/api` | Explorer per verificare le prove, in ordine; `off` = nessuna richiesta |
+| `SCRINIUM_UPDATES_URL` | `https://scrinium.onlitest.it/updates.json` | File con le versioni di Scrinium, per avvisare il DS; `off` = nessun controllo |
 
 I collegamenti verso l'esterno sono descritti in
 [14 · Collegamenti esterni e standard](14-collegamenti-e-standard.md).

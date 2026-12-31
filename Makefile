@@ -143,7 +143,7 @@ run: ## Run the server with the already embedded SPA
 # The server's public URL is the ng serve origin, so OIDC redirects and cookies
 # stay on 127.0.0.1:4200 (ng serve proxies /api, /auth and /oidc to :8080).
 dev: ## Run backend (:8080) and ng serve (127.0.0.1:4200, proxy on /api, /auth, /oidc)
-	@trap 'kill 0' INT TERM; SCRINIUM_PUBLIC_URL=http://127.0.0.1:4200 $(GO) run ./cmd/scrinium-server & (cd web && npx ng serve --host 127.0.0.1 --port 4200) & wait
+	@trap 'kill 0' INT TERM; SCRINIUM_UPDATES_URL=off SCRINIUM_PUBLIC_URL=http://127.0.0.1:4200 $(GO) run ./cmd/scrinium-server & (cd web && npx ng serve --host 127.0.0.1 --port 4200) & wait
 
 .PHONY: test
 test: ## Go tests (non-rejoining included) and Angular tests
