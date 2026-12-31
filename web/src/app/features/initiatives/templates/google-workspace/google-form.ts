@@ -12,12 +12,10 @@ import {
   type GoogleWorkspaceParams,
   instructionsFor,
   normalizeDomain,
-  normalizeRecoveryEmail,
   orgUnitError,
   prefixError,
   proposedAccountLabel,
   readGoogleParams,
-  recoveryEmailError,
 } from './google-params';
 
 /** Fields of the template, as typed. */
@@ -47,17 +45,11 @@ export class GoogleWorkspaceForm implements TemplateForm {
 
   private readonly problems = computed<GoogleErrors>(() => {
     const v = this.state();
-    const host = this.host.values();
     const all: Record<keyof GoogleFields, string | null> = {
       services: v.services.length ? null : 'Scegli almeno un servizio.',
       domain: this.creating ? domainError(v.domain) : null,
       org_unit: orgUnitError(v.org_unit),
       account_label: accountLabelError(v.account_label),
-      recovery_email: recoveryEmailError(v.recovery_email, {
-        format: host.id_format,
-        prefix: host.id_prefix.trim(),
-        suffix: host.id_suffix,
-      }),
     };
     return Object.fromEntries(Object.entries(all).filter(([, message]) => message));
   });
@@ -158,7 +150,6 @@ export class GoogleWorkspaceForm implements TemplateForm {
       services: v.services,
       org_unit: v.org_unit.trim(),
       account_label: v.account_label.trim(),
-      recovery_email: normalizeRecoveryEmail(v.recovery_email),
     };
   }
 }

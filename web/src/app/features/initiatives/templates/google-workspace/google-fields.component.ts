@@ -103,29 +103,6 @@ type GoogleTextField = Exclude<keyof GoogleFields, 'services'>;
             >
             <span id="gw-example" class="hint">Esempio: {{ form().example() }}</span>
           </div>
-          <div class="field">
-            <label for="gw-recovery_email">Mail di recupero (facoltativa)</label>
-            <input
-              id="gw-recovery_email"
-              type="text"
-              inputmode="email"
-              autocomplete="off"
-              autocapitalize="none"
-              spellcheck="false"
-              [attr.aria-invalid]="invalid('recovery_email')"
-              [attr.aria-describedby]="describedBy('recovery_email')"
-              [value]="form().values().recovery_email"
-              (input)="set('recovery_email', $event)"
-            />
-            @if (form().errors().recovery_email; as e) {
-              <span id="gw-recovery_email-error" class="error">{{ e }}</span>
-            }
-            <span id="gw-recovery_email-hint" class="hint"
-              >Usa una casella dedicata della scuola, protetta dalla verifica in due passaggi e
-              letta solo dal dirigente o dai docenti abilitati. Mai quella personale di
-              qualcuno.</span
-            >
-          </div>
         </fieldset>
       }
     }

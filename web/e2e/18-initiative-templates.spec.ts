@@ -63,11 +63,9 @@ const PLAIN = 'Tutor di scienze';
 const DOMAIN = 'ia.scuola.example';
 const PREFIX = 'lab-';
 const UNIT = '/IA/Studenti';
-const MAILBOX = 'recupero@scuola.example';
 /** Set by the edit test, for the files after it. */
 const NEW_UNIT = '/IA/Laboratori';
 const NEW_LABEL = 'Laboratorio digitale';
-const NEW_MAILBOX = 'recupero-ia@scuola.example';
 
 const ARROW = 'Scegli la piattaforma';
 const GENERIC_H1 = 'Nuova iniziativa';
@@ -80,9 +78,6 @@ const DPO_NOTICE =
   'Prima di iniziare valuta con il RPD dove Google tratta i dati: non tutte le edizioni e non tutti i servizi permettono di sceglierlo.';
 const UNIT_HINT = 'Deve esistere già in Google, per esempio /IA/Studenti.';
 const LABEL_HINT = 'Questo testo arriva a Google: non scrivere classe, sezione o nomi.';
-const MAILBOX_HINT =
-  'Usa una casella dedicata della scuola, protetta dalla verifica in due passaggi e letta solo dal dirigente o dai docenti abilitati. Mai quella personale di qualcuno.';
-const MAILBOX_ERROR = 'Scrivi un solo indirizzo mail, per esempio ia@scuola.edu.it.';
 const EDIT_NOTE =
   'Le modifiche valgono per i prossimi file: gli account già creati su Google non cambiano.';
 
@@ -359,14 +354,13 @@ const firstGroup = (username: string) => username.slice(PREFIX.length).split('-'
 
 const accountCells = (
   { username, password }: { username: string; password: string },
-  params: { label: string; unit: string; mailbox: string },
+  params: { label: string; unit: string },
 ) => ({
   'First Name [Required]': firstGroup(username),
   'Last Name [Required]': params.label,
   'Email Address [Required]': username,
   'Password [Required]': password,
   'Org Unit Path [Required]': params.unit,
-  'Recovery Email': params.mailbox,
   'Change Password at Next Sign-In': 'TRUE',
 });
 
@@ -379,8 +373,8 @@ const withdrawalCells = (username: string) => ({
   'New Status [UPLOAD ONLY]': 'Suspended',
 });
 
-const FIRST_PARAMS = { label: GOOGLE, unit: UNIT, mailbox: MAILBOX };
-const NEW_PARAMS = { label: NEW_LABEL, unit: NEW_UNIT, mailbox: NEW_MAILBOX };
+const FIRST_PARAMS = { label: GOOGLE, unit: UNIT };
+const NEW_PARAMS = { label: NEW_LABEL, unit: NEW_UNIT };
 
 // ---------- credentials ----------
 
@@ -482,7 +476,6 @@ test('the form of Google Workspace: proposed values and fixed texts', async () =
     'Dominio degli account',
     'Unità organizzativa',
     'Cognome degli account',
-    'Mail di recupero (facoltativa)',
     'Prefisso (facoltativo)',
   ]) {
     await expect(field(name)).toBeVisible();
@@ -498,8 +491,10 @@ test('the form of Google Workspace: proposed values and fixed texts', async () =
   // The initial password is always there, and the domain is the suffix.
   await expect(page.getByRole('checkbox', { name: /password/i })).toHaveCount(0);
   await expect(field('Suffisso (facoltativo)')).toHaveCount(0);
+  // Scrinium does not ask for recovery data (§4.1).
+  await expect(page.getByLabel(/recupero/i)).toHaveCount(0);
 
-  for (const fixed of [DPO_NOTICE, UNIT_HINT, LABEL_HINT, MAILBOX_HINT]) {
+  for (const fixed of [DPO_NOTICE, UNIT_HINT, LABEL_HINT]) {
     await expect(page.getByText(fixed).first()).toBeVisible();
   }
   // The page of the guide does not exist yet.
@@ -573,16 +568,13 @@ test('wrong values are marked and nothing is sent', async () => {
     ]) {
       await marked(name);
     }
-    for (const name of ['Mail di recupero (facoltativa)', 'Prefisso (facoltativo)']) {
-      await clean(name);
-    }
+    await clean('Prefisso (facoltativo)');
 
     await fillRequired('Iniziativa di prova');
     for (const [name, good, wrong] of [
       ['Dominio degli account', DOMAIN, ['scuola', `@${DOMAIN}`, `${'a'.repeat(56)}.example`]],
       ['Unità organizzativa', UNIT, ['IA/Studenti', '/IA,Studenti', `/${'a'.repeat(200)}`]],
       ['Cognome degli account', 'Prova', ['', 'Uno, due', '=Prova', 'a'.repeat(61)]],
-      ['Mail di recupero (facoltativa)', MAILBOX, ['recupero', 'a@scuola', `${MAILBOX},x`]],
       ['Prefisso (facoltativo)', PREFIX, ['Lab-', 'lab.', 'a'.repeat(17)]],
     ] as const) {
       for (const value of wrong) {
@@ -591,9 +583,6 @@ test('wrong values are marked and nothing is sent', async () => {
         if ((await field(name).inputValue()) !== value) continue;
         await submit();
         await marked(name);
-        if (name === 'Mail di recupero (facoltativa)') {
-          await expect(page.getByText(MAILBOX_ERROR)).toBeVisible();
-        }
         await expect(h1(GOOGLE_H1)).toBeVisible();
       }
       // Another field is still wrong, so the good value is checked without creating.
@@ -628,7 +617,6 @@ test('the initiative is created with its template and the detail shows it', asyn
   await fillRequired(GOOGLE);
   // Uppercase letters are converted.
   await field('Dominio degli account').fill('IA.Scuola.Example');
-  await field('Mail di recupero (facoltativa)').fill('Recupero@Scuola.Example');
   await field('Prefisso (facoltativo)').fill(PREFIX);
   expect(await submitCreation(GOOGLE)).toMatchObject({
     name: GOOGLE,
@@ -705,7 +693,7 @@ test('edit: no domain, format or prefix; the new values are for the next files',
   await expect(service('Gemini Notebook')).not.toBeChecked();
   await expect(field('Unità organizzativa')).toHaveValue(UNIT);
   await expect(label()).toHaveValue(GOOGLE);
-  await expect(field('Mail di recupero (facoltativa)')).toHaveValue(MAILBOX);
+  await expect(page.getByLabel(/recupero/i)).toHaveCount(0);
   await expect(steps()).toHaveValue(GEMINI_STEPS.join('\n'));
   await expect(page.getByText(EDIT_NOTE)).toBeVisible();
   for (const name of [
@@ -725,7 +713,6 @@ test('edit: no domain, format or prefix; the new values are for the next files',
 
   await field('Unità organizzativa').fill(NEW_UNIT);
   await label().fill(NEW_LABEL);
-  await field('Mail di recupero (facoltativa)').fill(NEW_MAILBOX);
   const saved = answerTo(page, 'PUT', /^\/api\/v1\/initiatives\/[^/]+$/);
   await button(page, 'Salva').click();
   const response = await saved;
@@ -737,7 +724,6 @@ test('edit: no domain, format or prefix; the new values are for the next files',
       services: ['gemini'],
       org_unit: NEW_UNIT,
       account_label: NEW_LABEL,
-      recovery_email: NEW_MAILBOX,
     },
   });
   await expect(h1(GOOGLE)).toBeVisible();
@@ -863,7 +849,7 @@ test('an initiative without a template still has the CSV of slice 2', async () =
 
 // ---------- closing of the year ----------
 
-test('Gemini Notebook, hexadecimal, no prefix and no recovery email', async () => {
+test('Gemini Notebook, hexadecimal and no prefix', async () => {
   await openGoogleForm();
   await fillRequired(NOTEBOOK);
   await service('Gemini Notebook').check();

@@ -4,11 +4,11 @@ package apitest
 // update (docs/specs/modelli-iniziativa.md §3, §4, §4.1, §8).
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"reflect"
-	"strings"
 	"testing"
 )
 
@@ -24,20 +24,13 @@ type Templated struct {
 	Params     json.RawMessage `json:"template_params"`
 }
 
-// googleParams returns valid parameters without the optional one.
+// googleParams returns valid parameters, as the server returns them.
 func googleParams() map[string]any {
 	return map[string]any{
 		"services":      []any{"gemini"},
 		"org_unit":      "/IA/Studenti",
 		"account_label": "Laboratorio di scrittura",
 	}
-}
-
-// savedParams is googleParams as the server returns it.
-func savedParams() map[string]any {
-	p := googleParams()
-	p["recovery_email"] = ""
-	return p
 }
 
 func paramsWith(key string, v any) map[string]any {
@@ -126,8 +119,8 @@ func TestUS42_CreateWithGoogleWorkspace(t *testing.T) {
 	f := newFixture(t)
 	r := f.createWith(fromGoogle(googleParams()))
 	created := decodeTemplated(t, r, http.StatusCreated)
-	wantTemplate(t, created, googleID, savedParams())
-	f.wantTemplateRead(f.C, created.ID, googleID, savedParams())
+	wantTemplate(t, created, googleID, googleParams())
+	f.wantTemplateRead(f.C, created.ID, googleID, googleParams())
 	if got := f.getInitiative(created.ID); got.IDFormat != "syllables" || got.IDPrefix != "" || got.IDSuffix != googleSuffix ||
 		!got.RequiresInitialPassword || got.Status != "active" {
 		t.Errorf("initiative = %+v", got)
@@ -138,16 +131,14 @@ func TestUS42_ParamsAreNormalised(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
 	r := f.createWith(fromGoogle(map[string]any{
-		"services":       []any{"gemini-notebook", "gemini"},
-		"org_unit":       "  /IA/Studenti del biennio \t",
-		"account_label":  " \tLaboratorio di scrittura  ",
-		"recovery_email": "Recupero.IA@Scuola.Example",
+		"services":      []any{"gemini-notebook", "gemini"},
+		"org_unit":      "  /IA/Studenti del biennio \t",
+		"account_label": " \tLaboratorio di scrittura  ",
 	}), withField("id_format", "hex"), withField("id_prefix", "st-"))
 	want := map[string]any{
-		"services":       []any{"gemini", "gemini-notebook"},
-		"org_unit":       "/IA/Studenti del biennio",
-		"account_label":  "Laboratorio di scrittura",
-		"recovery_email": "recupero.ia@scuola.example",
+		"services":      []any{"gemini", "gemini-notebook"},
+		"org_unit":      "/IA/Studenti del biennio",
+		"account_label": "Laboratorio di scrittura",
 	}
 	created := decodeTemplated(t, r, http.StatusCreated)
 	wantTemplate(t, created, googleID, want)
@@ -157,7 +148,7 @@ func TestUS42_ParamsAreNormalised(t *testing.T) {
 func TestUS42_TeacherReadsTheTemplate(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
-	params := paramsWith("recovery_email", "recupero@scuola.example")
+	params := paramsWith("org_unit", "/IA/Biennio")
 	ini, k := f.createInitiative(fromGoogle(params))
 	plain, kp := f.createInitiative()
 	tc := f.readyTeacher("Adalgisa", "Bianchini")
@@ -165,26 +156,6 @@ func TestUS42_TeacherReadsTheTemplate(t *testing.T) {
 	f.grantAll(plain, kp, tc)
 	f.wantTemplateRead(tc.C, ini.ID, googleID, params)
 	f.wantTemplateRead(tc.C, plain.ID, "", map[string]any{})
-}
-
-// sampleAiID returns a well-formed pseudonym.
-func sampleAiID(t *testing.T, format, prefix, suffix string) string {
-	return formatAiID(randBytes(t, 16), format, prefix) + suffix
-}
-
-// emailOf returns an address of n characters, with labels of a legal length.
-func emailOf(n int) string {
-	const start, end = "recupero@", ".example"
-	var b strings.Builder
-	for left := n - len(start) - len(end); left > 0; left-- {
-		// A dot after 50 letters, never next to another one or at the end.
-		if b.Len()%51 == 50 && left > 1 {
-			b.WriteByte('.')
-		} else {
-			b.WriteByte('a')
-		}
-	}
-	return start + b.String() + end
 }
 
 type paramCase struct {
@@ -236,31 +207,9 @@ func invalidParams(t *testing.T) []paramCase {
 		add("account_label", "leading blank and "+lead, " "+lead+"Laboratorio")
 	}
 
-	for name, v := range map[string]any{
-		"no at":               "recupero.scuola.example",
-		"two ats":             "recupero@ia@scuola.example",
-		"no local part":       "@scuola.example",
-		"no domain":           "recupero@",
-		"no dot in domain":    "recu.pero@scuola",
-		"255 characters":      emailOf(255),
-		"comma":               "recu,pero@scuola.example",
-		"two addresses":       "uno@scuola.example,due@scuola.example",
-		"quote":               `"recupero"@scuola.example`,
-		"space":               "recu pero@scuola.example",
-		"space in the domain": "recupero@scuola .example",
-		"newline":             "recupero@scuola.example\nx",
-		"accent":              "ricuperò@scuola.example",
-		"accent in domain":    "recupero@scuòla.example",
-		"display name":        "Recupero <recupero@scuola.example>",
-		"leading =":           "=recupero@scuola.example",
-		"leading +":           "+recupero@scuola.example",
-		"leading -":           "-recupero@scuola.example",
-		"not a string":        true,
-		"pseudonym":           sampleAiID(t, "syllables", "", googleSuffix),
-		"uppercase pseudonym": strings.ToUpper(sampleAiID(t, "syllables", "", googleSuffix)),
-	} {
-		add("recovery_email", name, v)
-	}
+	// Not a parameter any more (§4.1), even when empty.
+	add("recovery_email", "unknown", "recupero@scuola.example")
+	add("recovery_email", "unknown and empty", "")
 
 	// Names are exact: another case is another name.
 	add("domain", "unknown", "scuola.example")
@@ -276,12 +225,6 @@ func TestUS42_CreateRejectsInvalidParams(t *testing.T) {
 			wantOnlyField(t, f.createWith(fromGoogle(c.params)), "template_params."+c.field)
 		})
 	}
-	// The pseudonym is recognised with the format and prefix of the initiative.
-	t.Run("hex pseudonym with prefix", func(t *testing.T) {
-		email := sampleAiID(t, "hex", "st-", googleSuffix)
-		wantOnlyField(t, f.createWith(fromGoogle(paramsWith("recovery_email", email)),
-			withField("id_format", "hex"), withField("id_prefix", "st-")), "template_params.recovery_email")
-	})
 	if n := len(f.listInitiatives(f.Year.ID)); n != 0 {
 		t.Errorf("initiatives = %d after refused creations, want 0", n)
 	}
@@ -329,9 +272,6 @@ func TestUS42_CreateRejectsIncompatibleFields(t *testing.T) {
 func TestUS42_BoundaryValuesAreAccepted(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
-	if n := len(emailOf(254)); n != 254 {
-		t.Fatalf("emailOf(254) has %d characters: the test is wrong", n)
-	}
 	for _, c := range []struct {
 		name, field string
 		value       any
@@ -344,19 +284,12 @@ func TestUS42_BoundaryValuesAreAccepted(t *testing.T) {
 		{"unit of 200 accented characters", "org_unit", "/" + repeatStr("è", 199), nil},
 		{"root unit", "org_unit", "/", nil},
 		{"only the notebook", "services", []any{"gemini-notebook"}, nil},
-		{"empty email", "recovery_email", "", nil},
-		{"email of 254 characters", "recovery_email", emailOf(254), nil},
-		{"mailbox in the domain of the accounts", "recovery_email", "recupero" + googleSuffix, nil},
-		{"pseudonym of another domain", "recovery_email", sampleAiID(t, "syllables", "", "@altra.example"), nil},
-		{"pseudonym of another format", "recovery_email", sampleAiID(t, "hex", "", googleSuffix), nil},
-		{"pseudonym without the prefix", "recovery_email", sampleAiID(t, "syllables", "", googleSuffix),
-			[]func(map[string]any){withField("id_prefix", "st-")}},
 		{"prefix of 16 characters", "org_unit", "/IA", []func(map[string]any){withField("id_prefix", "abc_def-01234567")}},
 		{"domain of 63 characters", "org_unit", "/IA", []func(map[string]any){withField("id_suffix", "@"+repeatStr("a", 55)+".example")}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			mods := append([]func(map[string]any){fromGoogle(paramsWith(c.field, c.value))}, c.mods...)
-			want := savedParams()
+			want := googleParams()
 			want[c.field] = c.value
 			wantTemplate(t, decodeTemplated(t, f.createWith(mods...), http.StatusCreated), googleID, want)
 		})
@@ -386,7 +319,7 @@ func TestUS42_WithoutTemplateNothingChanges(t *testing.T) {
 func TestUS42_UpdateParams(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
-	first := paramsWith("recovery_email", "recupero@scuola.example")
+	first := paramsWith("org_unit", "/IA/Prima")
 	ini, _ := f.createInitiative(fromGoogle(first))
 	put := func(mods ...func(map[string]any)) *Response {
 		body := updateBody(ini)
@@ -400,10 +333,9 @@ func TestUS42_UpdateParams(t *testing.T) {
 	wantTemplate(t, decodeTemplated(t, put(withField("name", "Nome nuovo")), http.StatusOK), googleID, first)
 	f.wantTemplateRead(f.C, ini.ID, googleID, first)
 
-	// New values replace all the old ones, with the same normalisation; a
-	// missing recovery_email is saved empty.
+	// New values replace all the old ones, with the same normalisation.
 	second := map[string]any{"services": []any{"gemini-notebook", "gemini"}, "org_unit": " /IA/Nuova ", "account_label": " Altro "}
-	want := map[string]any{"services": []any{"gemini", "gemini-notebook"}, "org_unit": "/IA/Nuova", "account_label": "Altro", "recovery_email": ""}
+	want := map[string]any{"services": []any{"gemini", "gemini-notebook"}, "org_unit": "/IA/Nuova", "account_label": "Altro"}
 	wantTemplate(t, decodeTemplated(t, put(withField("template_params", second)), http.StatusOK), googleID, want)
 	f.wantTemplateRead(f.C, ini.ID, googleID, want)
 
@@ -416,6 +348,26 @@ func TestUS42_UpdateParams(t *testing.T) {
 	// A suspended initiative can be changed too.
 	f.suspend(ini.ID)
 	wantTemplate(t, decodeTemplated(t, put(withField("template_params", second)), http.StatusOK), googleID, want)
+	f.wantTemplateRead(f.C, ini.ID, googleID, want)
+}
+
+// A trial version saved recovery_email: it does not block an update, and goes
+// away with the first change of the parameters (§8).
+func TestUS42_SavedRecoveryEmailGoesAwayOnUpdate(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	ini, _ := f.createInitiative(fromGoogle(googleParams()))
+	saved := string(mustJSON(t, paramsWith("recovery_email", "recupero@scuola.example")))
+	f.E.exec(func(db *sql.Tx) error {
+		_, err := db.Exec("UPDATE initiative SET template_params = ? WHERE id = ?", saved, ini.ID)
+		return err
+	})
+	body := updateBody(ini)
+	wantStatus(t, f.C.Put(iniPath(ini.ID), body), http.StatusOK)
+
+	want := paramsWith("org_unit", "/IA/Nuova")
+	body["template_params"] = want
+	wantTemplate(t, decodeTemplated(t, f.C.Put(iniPath(ini.ID), body), http.StatusOK), googleID, want)
 	f.wantTemplateRead(f.C, ini.ID, googleID, want)
 }
 
@@ -435,7 +387,7 @@ func TestUS42_UpdateRejectsInvalidParams(t *testing.T) {
 		body["template_params"] = map[string]any{}
 		wantFieldPrefix(t, f.C.Put(iniPath(ini.ID), body), "template_params.")
 	})
-	f.wantTemplateRead(f.C, ini.ID, googleID, savedParams())
+	f.wantTemplateRead(f.C, ini.ID, googleID, googleParams())
 	if got := f.getInitiative(ini.ID); got.Name != ini.Name {
 		t.Errorf("name = %q after refused updates", got.Name)
 	}

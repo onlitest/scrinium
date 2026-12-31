@@ -82,7 +82,7 @@ func TestUS42_RenewalKeepsTheTemplate(t *testing.T) {
 	t.Parallel()
 	f := newKeyFixture(t)
 	students := f.addStudents("Rossini", "Verdini", "Gialli")
-	params := paramsWith("recovery_email", "recupero@scuola.example")
+	params := paramsWith("account_label", "Matematica")
 	extend := f.inYear(f.First, "Tutor di matematica", "2027-10-31", students, fromGoogle(params))
 	replace := f.inYear(f.First, "Laboratorio di lingue", "2027-10-31", students[:2], fromGoogle(googleParams()))
 	plain := f.inYear(f.First, "Biblioteca", "2027-10-31", students[:1])
@@ -163,7 +163,7 @@ func TestUS42_RenewalKeepsTheTemplate(t *testing.T) {
 	if len(creds) != 2 {
 		t.Fatalf("replaced credentials = %d, want 2", len(creds))
 	}
-	f.wantTemplateRead(f.C, id, googleID, savedParams())
+	f.wantTemplateRead(f.C, id, googleID, googleParams())
 	f.wantExportCounts("replaced", id, 2, 0, 0)
 	f.revoke(creds[0].ID, "Prova")
 	f.wantExportCounts("replaced and revoked", id, 1, 0, 0)

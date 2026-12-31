@@ -29,6 +29,7 @@ const PW_2 = 'Qr4tYa5bDe6f';
 const LABEL = 'Laboratorio di scrittura';
 const MAILBOX = 'recupero@scuola.example';
 
+/** `recovery_email` is only what a trial version may have saved: it is not used (§8). */
 const options = (
   params: Partial<Record<'org_unit' | 'account_label' | 'recovery_email', string>> = {},
   shape: Partial<Pick<AccountsFileOptions, 'format' | 'prefix' | 'suffix'>> = {},
@@ -41,7 +42,6 @@ const options = (
     services: ['gemini'],
     org_unit: '/IA/Studenti',
     account_label: LABEL,
-    recovery_email: MAILBOX,
     ...params,
   },
 });
@@ -71,7 +71,7 @@ const cellsOf = (kind: Kind): [Cells, Cells] => {
     [EMAIL]: email,
     [UNIT]: '/IA/Studenti',
     ...(kind === 'accounts'
-      ? { [PASSWORD]: password, [RECOVERY]: MAILBOX, [CHANGE]: 'TRUE' }
+      ? { [PASSWORD]: password, [CHANGE]: 'TRUE' }
       : { [PASSWORD]: '****', [STATUS]: 'Suspended' }),
   });
   return [row('tupot', SYL_1 + SUFFIX, PW_1), row('babad', SYL_2 + SUFFIX, PW_2)];
@@ -112,15 +112,8 @@ describe('accountsFile', () => {
   it('known values', () => {
     expect(GOOGLE_WORKSPACE.accountsFile(ROWS, O)).toBe(
       `${HEADER}\r\n` +
-        `tupot,${LABEL},${SYL_1}${SUFFIX},${PW_1},,/IA/Studenti,,${MAILBOX},,,,,,,,,,,,,,,,,,TRUE,,,\r\n` +
-        `babad,${LABEL},${SYL_2}${SUFFIX},${PW_2},,/IA/Studenti,,${MAILBOX},,,,,,,,,,,,,,,,,,TRUE,,,\r\n`,
-    );
-  });
-
-  it('leaves the recovery email empty when there is none', () => {
-    const [first] = cellsOf('accounts');
-    expect(GOOGLE_WORKSPACE.accountsFile([ROWS[0]!], options({ recovery_email: '' }))).toBe(
-      file([{ ...first, [RECOVERY]: '' }]),
+        `tupot,${LABEL},${SYL_1}${SUFFIX},${PW_1},,/IA/Studenti,,,,,,,,,,,,,,,,,,,,TRUE,,,\r\n` +
+        `babad,${LABEL},${SYL_2}${SUFFIX},${PW_2},,/IA/Studenti,,,,,,,,,,,,,,,,,,,,TRUE,,,\r\n`,
     );
   });
 });
@@ -146,6 +139,15 @@ describe.each(KINDS)('format of the file: %s', (kind) => {
     const lines = csv.slice(0, -2).split('\r\n');
     expect(lines).toHaveLength(3);
     for (const l of lines) expect(l.split(',')).toHaveLength(29);
+  });
+
+  it('the recovery email stays empty, even with one saved by a trial version', () => {
+    for (const saved of ['', MAILBOX, `${MAILBOX},x`]) {
+      const o = options({ recovery_email: saved });
+      const csv = build(kind, ROWS, o);
+      expect(csv, saved).toBe(good(kind));
+      expectOk(csv, kind, o);
+    }
   });
 
   it('BOM only with characters outside ASCII', () => {
@@ -184,11 +186,7 @@ describe.each(KINDS)('check accepts: %s', (kind) => {
   it('the files of the module', () => {
     for (const format of ['syllables', 'hex'] as const) {
       for (const prefix of ['', 'lab-', '0123456789abcde-']) {
-        for (const params of [
-          {},
-          { recovery_email: '' },
-          { account_label: 'Attività di prova', org_unit: '/Città/IA' },
-        ]) {
+        for (const params of [{}, { account_label: 'Attività di prova', org_unit: '/Città/IA' }]) {
           const o = options(params, { format, prefix });
           const rows = Array.from({ length: 20 }, () => ({
             aiId: formatAiId(generateAiId(), format, prefix, SUFFIX),
@@ -238,7 +236,7 @@ describe.each(KINDS)('check rejects: %s', (kind) => {
   it('an unused column that is filled', () => {
     const used = Object.keys(cellsOf(kind)[0]);
     const unused = COLUMNS.filter((c) => !used.includes(c));
-    expect(unused).toHaveLength(kind === 'accounts' ? 22 : 23);
+    expect(unused).toHaveLength(23);
     for (const column of unused) {
       expectBadCells(kind, { [column]: 'x' });
       expectBadCells(kind, { [column]: ' ' });
@@ -301,17 +299,15 @@ describe.each(KINDS)('check rejects: %s', (kind) => {
     expectBad(everywhere({ [UNIT]: '/IA/Docenti' }), kind);
   });
 
-  it('a wrong recovery email, also on one row only', () => {
-    const wrong = ['altra@scuola.example', 'maria.rossi@example.org', MAILBOX.toUpperCase()];
-    // Missing from the accounts, there in the withdrawal.
-    for (const email of [...wrong, kind === 'accounts' ? '' : MAILBOX]) {
-      expectBadCells(kind, { [RECOVERY]: email });
+  it('a recovery email, on one row or on all of them', () => {
+    const everywhere = file(cellsOf(kind).map((c) => ({ ...c, [RECOVERY]: MAILBOX })));
+    // Also when it is the one saved by a trial version.
+    for (const o of [O, options({ recovery_email: MAILBOX })]) {
+      for (const index of [0, 1] as const) {
+        expectBad(altered(kind, index, { [RECOVERY]: MAILBOX }), kind, o);
+      }
+      expectBad(everywhere, kind, o);
     }
-    // The initiative has none.
-    const none = options({ recovery_email: '' });
-    const [first, second] = cellsOf(kind).map((c): Cells => ({ ...c, [RECOVERY]: '' }));
-    expectOk(file([first!, second!]), kind, none);
-    expectBad(file([first!, { ...second, [RECOVERY]: MAILBOX }]), kind, none);
   });
 
   it('a wrong password', () => {
@@ -412,12 +408,6 @@ describe('accounts: values that are in this file only', () => {
     }
     expectBad(csv, 'accounts', o);
   };
-
-  it('a recovery email that tries to add columns or rows', () => {
-    for (const extra of [',x', ',', ',altra@scuola.example', '\r\nx']) {
-      expectNeverSaved(ROWS, options({ recovery_email: MAILBOX + extra }));
-    }
-  });
 
   it('a password that is missing or tries to add columns', () => {
     expectNeverSaved([ROWS[0]!, { aiId: ROWS[1]!.aiId }], O);

@@ -615,10 +615,7 @@ func (s *Service) Update(ctx context.Context, a identity.Actor, id string, in Up
 	}
 	templateParams := cur.TemplateParams
 	if in.TemplateParams != nil {
-		if templateParams, err = templates.Normalize(f, cur.TemplateID, in.TemplateParams, templates.Accounts{
-			IDFormat: cur.IDFormat, IDPrefix: cur.IDPrefix, IDSuffix: cur.IDSuffix,
-			RequiresInitialPassword: cur.RequiresInitialPassword,
-		}); err != nil {
+		if templateParams, err = templates.Normalize(f, cur.TemplateID, in.TemplateParams); err != nil {
 			return Initiative{}, err
 		}
 	}

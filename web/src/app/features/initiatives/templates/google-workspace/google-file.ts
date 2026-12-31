@@ -6,12 +6,7 @@
 import { aiIdPattern } from '../../../../core/crypto';
 import { CRLF, csvLines, type ExportCheck, PASSWORD_RE } from '../../export/export-csv';
 import type { AccountRow, AccountsFileKind, AccountsFileOptions } from '../initiative-template';
-import {
-  accountLabelError,
-  orgUnitError,
-  readGoogleParams,
-  recoveryEmailError,
-} from './google-params';
+import { accountLabelError, orgUnitError, readGoogleParams } from './google-params';
 
 const BOM = '\uFEFF';
 
@@ -71,7 +66,6 @@ function line(row: AccountRow, kind: AccountsFileKind, o: AccountsFileOptions): 
     ...(kind === 'accounts'
       ? {
           'Password [Required]': row.password ?? '',
-          'Recovery Email': params.recovery_email,
           'Change Password at Next Sign-In': 'TRUE',
         }
       : { 'Password [Required]': KEEP_PASSWORD, 'New Status [UPLOAD ONLY]': 'Suspended' }),
@@ -103,11 +97,7 @@ export function checkGoogleFile(
 ): ExportCheck {
   const params = readGoogleParams(o.params);
   const problems: string[] = [];
-  if (
-    orgUnitError(params.org_unit) ||
-    accountLabelError(params.account_label) ||
-    recoveryEmailError(params.recovery_email, o)
-  ) {
+  if (orgUnitError(params.org_unit) || accountLabelError(params.account_label)) {
     problems.push('invalid parameters');
   }
   const text = csv.startsWith(BOM) ? csv.slice(BOM.length) : csv;

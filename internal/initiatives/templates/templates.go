@@ -31,7 +31,7 @@ type Template interface {
 	CheckAccounts(f httpapi.Fields, a Accounts)
 	// Normalize checks the parameters and returns the value to store. The
 	// errors are under Field(name).
-	Normalize(f httpapi.Fields, p Params, a Accounts) any
+	Normalize(f httpapi.Fields, p Params) any
 }
 
 // None is the id of an initiative without a template.
@@ -68,12 +68,12 @@ func ForCreation(f httpapi.Fields, id string, p Params, a Accounts) (string, err
 		}
 		t.CheckAccounts(f, a)
 	}
-	return Normalize(f, id, p, a)
+	return Normalize(f, id, p)
 }
 
 // Normalize checks the parameters for the template of an initiative and
 // returns them as JSON to store. Errors go to f.
-func Normalize(f httpapi.Fields, id string, p Params, a Accounts) (string, error) {
+func Normalize(f httpapi.Fields, id string, p Params) (string, error) {
 	if id == None {
 		if len(p) > 0 {
 			f.Add(paramsField, "The initiative has no template.")
@@ -84,7 +84,7 @@ func Normalize(f httpapi.Fields, id string, p Params, a Accounts) (string, error
 	if !ok {
 		return "", fmt.Errorf("templates: unknown stored template %q", id)
 	}
-	b, err := json.Marshal(t.Normalize(f, p, a))
+	b, err := json.Marshal(t.Normalize(f, p))
 	if err != nil {
 		return "", fmt.Errorf("templates: encode: %w", err)
 	}

@@ -1,7 +1,6 @@
-// Spec: docs/specs/modelli-iniziativa.md §3 (form), §4 (first and last name), §4.1
-// (recovery email), §5 (instructions), §9 (signatures). The spec gives no text for
-// the errors: only whether there is one.
-import { formatAiId, generateAiId } from '../../../../core/crypto';
+// Spec: docs/specs/modelli-iniziativa.md §3 (form), §4 (first and last name), §5
+// (instructions), §9 (signatures). The spec gives no text for the errors: only
+// whether there is one.
 import { instructionsError } from '../../print/student-instructions';
 import {
   type GoogleService,
@@ -12,7 +11,6 @@ import {
   orgUnitError,
   prefixError,
   proposedAccountLabel,
-  recoveryEmailError,
 } from './google-params';
 
 const GEMINI: GoogleService[] = ['gemini'];
@@ -226,84 +224,6 @@ describe('accountLabelError', () => {
     for (const c of ['=', '+', '-', '@']) {
       expectInvalid(accountLabelError, [`${c}Lab`, ` ${c}Lab`, c]);
       expectValid(accountLabelError, [`La${c}b`, `Lab${c}`]);
-    }
-  });
-});
-
-describe('recoveryEmailError', () => {
-  const O = { format: 'syllables', prefix: 'lab-', suffix: '@ia.scuola.example' } as const;
-  const check = (text: string) => recoveryEmailError(text, O);
-
-  it('is optional', () => {
-    expectValid(check, ['']);
-  });
-
-  it('accepts one address, also in uppercase', () => {
-    expectValid(check, [
-      'recupero@scuola.example',
-      'recupero.ia-2026@posta.scuola.example',
-      // On the same domain as the accounts, but not a pseudonym.
-      'recupero@ia.scuola.example',
-      'Recupero.IA@Scuola.Example',
-    ]);
-  });
-
-  it('allows at most 254 characters', () => {
-    const address = (last: number) =>
-      `${'a'.repeat(64)}@${['b', 'c', 'd'].map((c) => c.repeat(60)).join('.')}.${'e'.repeat(last)}`;
-    expect(address(6)).toHaveLength(254);
-    expectValid(check, [address(6)]);
-    expectInvalid(check, [address(7)]);
-  });
-
-  it('rejects what is not name@domain with a dot in the domain', () => {
-    expectInvalid(check, [
-      'recupero',
-      'scuola.example',
-      '@scuola.example',
-      'recupero@',
-      'recupero@scuola',
-      'nome.recupero@scuola',
-      'recupero@@scuola.example',
-      'recupero@scuola@example.org',
-    ]);
-  });
-
-  it('rejects spaces, commas, quotes, control characters and a second address', () => {
-    expectInvalid(check, [
-      'recupero ia@scuola.example',
-      'recupero@scuola .example',
-      'recupero,ia@scuola.example',
-      'recupero@scuola.example,',
-      '"recupero"@scuola.example',
-      'recupero@scuola.example,altra@scuola.example',
-      'recupero@scuola.example altra@scuola.example',
-    ]);
-    expectInvalid(
-      check,
-      CONTROLS.map((c) => `recupero${c}ia@scuola.example`),
-    );
-  });
-
-  it('accepts ASCII only', () => {
-    expectInvalid(check, ['attività@scuola.example', 'recupero@città.example']);
-  });
-
-  it('rejects = + - @ at the beginning only', () => {
-    expectInvalid(
-      check,
-      ['=', '+', '-', '@'].map((c) => `${c}recupero@scuola.example`),
-    );
-    expectValid(check, ['recupero-ia@scuola.example', 'recupero+ia@scuola.example']);
-  });
-
-  it('rejects a pseudonym of the initiative, in any case', () => {
-    for (const format of ['syllables', 'hex'] as const) {
-      for (const prefix of ['', 'lab-']) {
-        const o = { format, prefix, suffix: O.suffix };
-        const id = formatAiId(generateAiId(), format, prefix, O.suffix);
-        expectInvalid((text) => recoveryEmailError(text, o), [id, id.toUpperCase()]);
-      }
     }
   });
 });

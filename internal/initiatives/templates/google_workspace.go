@@ -12,9 +12,8 @@ import (
 
 // Limits of the parameters, in characters.
 const (
-	maxOrgUnit       = 200
-	maxAccountLabel  = 60
-	maxRecoveryEmail = 254
+	maxOrgUnit      = 200
+	maxAccountLabel = 60
 )
 
 const domainPattern = `[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+`
@@ -22,27 +21,16 @@ const domainPattern = `[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-
 var (
 	googlePrefixRe = regexp.MustCompile(`^[a-z0-9_-]{0,16}$`)
 	googleSuffixRe = regexp.MustCompile(`^@` + domainPattern + `$`)
-	// recoveryRe: printable ASCII without spaces, quotes, commas or a second '@'.
-	recoveryRe = regexp.MustCompile(`^[!#-+\--?A-~]+@` + domainPattern + `$`)
-
-	// pseudonymRes are the bodies of the formats Google accepts.
-	pseudonymRes = map[string]string{
-		"hex":       `[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`,
-		"syllables": syllable + `(-` + syllable + `){7}`,
-	}
 )
-
-const syllable = `[bdfghjklmnprstvz][aiou][bdfghjklmnprstvz][aiou][bdfghjklmnprstvz]`
 
 // googleServices are the services in the order they are stored.
 var googleServices = []string{"gemini", "gemini-notebook"}
 
 // googleParams are the stored parameters of googleWorkspace.
 type googleParams struct {
-	Services      []string `json:"services"`
-	OrgUnit       string   `json:"org_unit"`
-	AccountLabel  string   `json:"account_label"`
-	RecoveryEmail string   `json:"recovery_email"`
+	Services     []string `json:"services"`
+	OrgUnit      string   `json:"org_unit"`
+	AccountLabel string   `json:"account_label"`
 }
 
 // googleWorkspace is Google Workspace, for Gemini and Gemini Notebook.
@@ -56,7 +44,7 @@ func (googleWorkspace) CheckAccounts(f httpapi.Fields, a Accounts) {
 	if !a.RequiresInitialPassword {
 		f.Add("requires_initial_password", "The template requires initial passwords.")
 	}
-	if _, ok := pseudonymRes[a.IDFormat]; !ok {
+	if a.IDFormat != "hex" && a.IDFormat != "syllables" {
 		f.Add("id_format", "The template requires hex or syllables.")
 	}
 	if !googlePrefixRe.MatchString(a.IDPrefix) {
@@ -67,19 +55,18 @@ func (googleWorkspace) CheckAccounts(f httpapi.Fields, a Accounts) {
 	}
 }
 
-func (googleWorkspace) Normalize(f httpapi.Fields, p Params, a Accounts) any {
+func (googleWorkspace) Normalize(f httpapi.Fields, p Params) any {
 	for name := range p {
 		switch name {
-		case "services", "org_unit", "account_label", "recovery_email":
+		case "services", "org_unit", "account_label":
 		default:
 			f.Add(Field(name), "Unknown parameter.")
 		}
 	}
 	return googleParams{
-		Services:      services(f, p["services"]),
-		OrgUnit:       orgUnit(f, p["org_unit"]),
-		AccountLabel:  accountLabel(f, p["account_label"]),
-		RecoveryEmail: recoveryEmail(f, p["recovery_email"], a),
+		Services:     services(f, p["services"]),
+		OrgUnit:      orgUnit(f, p["org_unit"]),
+		AccountLabel: accountLabel(f, p["account_label"]),
 	}
 }
 
@@ -126,24 +113,6 @@ func accountLabel(f httpapi.Fields, raw json.RawMessage) string {
 		f.Add(Field("account_label"), "Must be 1 to 60 characters without '<', '>', '\"', ',' or control characters, and not start with '=', '+', '-' or '@'.")
 	}
 	return s
-}
-
-func recoveryEmail(f httpapi.Fields, raw json.RawMessage, a Accounts) string {
-	s := strings.ToLower(text(f, "recovery_email", raw))
-	if s == "" {
-		return s
-	}
-	if len(s) > maxRecoveryEmail || !recoveryRe.MatchString(s) || strings.ContainsRune("=+-@", rune(s[0])) {
-		f.Add(Field("recovery_email"), "Must be one ASCII email address of at most 254 characters.")
-	} else if isPseudonym(s, a) {
-		f.Add(Field("recovery_email"), "Must not be a pseudonym of the initiative.")
-	}
-	return s
-}
-
-func isPseudonym(s string, a Accounts) bool {
-	body, ok := pseudonymRes[a.IDFormat]
-	return ok && regexp.MustCompile(`^`+regexp.QuoteMeta(a.IDPrefix)+body+regexp.QuoteMeta(a.IDSuffix)+`$`).MatchString(s)
 }
 
 // hasAny reports whether s contains one of the characters or a control one:

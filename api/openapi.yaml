@@ -3784,7 +3784,6 @@ components:
         services: { type: array, minItems: 1, uniqueItems: true, items: { type: string, enum: [gemini, gemini-notebook] } }
         org_unit: { type: string, maxLength: 200, description: "Starts with `/`; no commas, quotes or control characters." }
         account_label: { type: string, minLength: 1, maxLength: 60, description: "Last name of every account. No `<`, `>`, `\"`, commas or control characters; must not start with `=`, `+`, `-` or `@`." }
-        recovery_email: { type: string, maxLength: 254, default: "", description: "One school mailbox for every account; saved in lowercase. Not a pseudonym of the initiative." }
     UpdateInitiativeRequest:
       allOf:
         - $ref: "#/components/schemas/InitiativeText"
