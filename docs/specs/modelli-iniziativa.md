@@ -48,7 +48,6 @@ cambiare, salvo dove indicato.
 | «Dominio degli account» | Vuoto | Obbligatorio, senza `@`, con almeno un punto, minuscolo (le maiuscole si convertono), al massimo 63 caratteri. Diventa il suffisso `@dominio` |
 | «Unità organizzativa» | Vuoto | Obbligatoria, inizia con `/`, al massimo 200 caratteri, senza virgole, virgolette né caratteri di controllo (il file non ha virgolette). Suggerimento: «Deve esistere già in Google, per esempio /IA/Studenti.» |
 | «Cognome degli account» | Il nome dell'iniziativa (§4) | Segue il nome finché non lo si modifica a mano |
-| «Mail di recupero (facoltativa)» | Vuoto | Una casella della scuola, uguale per tutti gli account (§4.1) |
 | «Formato del nome utente IA» | Sillabe | Solo sillabe o esadecimale: Google trasforma le maiuscole in minuscole |
 | «Prefisso (facoltativo)» | Vuoto | `^[a-z0-9_-]{0,16}$` |
 | «Istruzioni per lo studente» | §5 | Limiti della fetta 2. Seguono le caselle finché non le si modifica a mano |
@@ -62,8 +61,8 @@ tratta i dati: non tutte le edizioni e non tutti i servizi permettono di
 sceglierlo.» Il testo resta generico perché le condizioni di Google cambiano; i
 dettagli stanno nella guida.
 
-Dopo la creazione si possono modificare servizi, unità organizzativa, cognome degli
-account e mail di recupero; non dominio, formato e prefisso. In modifica il cognome
+Dopo la creazione si possono modificare servizi, unità organizzativa e cognome degli
+account; non dominio, formato e prefisso. In modifica il cognome
 non segue più il nome. Cambiarli non aggiorna gli account già creati, e il modulo lo
 dice: «Le modifiche valgono per i prossimi file: gli account già creati su Google non
 cambiano.»
@@ -88,24 +87,13 @@ Google: non scrivere classe, sezione o nomi.» e un esempio dell'account. Regole
 controllo e, all'inizio, `=`, `+`, `-`, `@`. Scrinium non può riconoscere un nome
 di persona: la responsabilità di quel testo è di chi lo scrive.
 
-### 4.1 Mail di recupero
+### 4.1 Dati di recupero
 
-Una casella **della scuola**, la stessa per tutti gli account. Con il campo già
-compilato lo studente ha meno motivi per dare a Google la propria email, e un
-eventuale codice di verifica arriva alla scuola. Essendo uguale per tutti non dice
-nulla su chi è lo studente. Il telefono di recupero resta sempre vuoto.
-
-Chi legge quella casella può reimpostare la password di tutti gli account. Sotto il
-campo: «Usa una casella dedicata della scuola, protetta dalla verifica in due
-passaggi e letta solo dal dirigente o dai docenti abilitati. Mai quella personale di
-qualcuno.» La casella riceve anche avvisi di Google che possono contenere gli
-pseudonimi: nessuno deve annotarci accanto i nomi.
-
-Regole: vuota, oppure un solo indirizzo ASCII `nome@dominio` di al massimo 254
-caratteri, con almeno un punto nel dominio, senza spazi, virgole né virgolette; non
-inizia con `=`, `+`, `-`, `@`. Si salva in minuscolo. Non può essere uno pseudonimo
-dell'iniziativa. Scrinium non può sapere se la casella è di una persona: ne risponde
-chi la scrive.
+Email e telefono di recupero restano sempre vuoti e il modulo non li chiede. Una
+casella della scuola uguale per tutti non cambia ciò che Google chiede al primo
+accesso (provato con account finti), mentre chi la legge potrebbe reimpostare la
+password di tutti gli account. Non è stato provato l'accesso da dispositivi o luoghi
+insoliti: se Google chiede una verifica, se ne occupa l'amministratore dalla console.
 
 ## 5. Tagliando
 
@@ -132,7 +120,7 @@ First Name [Required],Last Name [Required],Email Address [Required],Password [Re
 ```
 
 Ogni riga ha tutte le 29 colonne; quelle non indicate qui sotto restano **vuote**,
-compresi il telefono di recupero e le email secondarie. Separatore virgola, righe chiuse da CRLF,
+compresi email e telefono di recupero e le email secondarie. Separatore virgola, righe chiuse da CRLF,
 nessuna virgoletta (i valori non ne hanno bisogno), UTF-8. Il file inizia con il BOM
 solo se contiene caratteri non ASCII, per esempio un accento nel cognome, come
 indica Google. Se Google cambia il modello si aggiorna questa intestazione.
@@ -148,7 +136,6 @@ Il pulsante diventa «Esporta per Google Workspace». Una riga per account:
 | `Email Address [Required]` | Nome utente completo |
 | `Password [Required]` | Password iniziale |
 | `Org Unit Path [Required]` | Unità organizzativa |
-| `Recovery Email` | Mail di recupero, vuota se non è indicata |
 | `Change Password at Next Sign-In` | `TRUE` |
 
 Il dialogo ha lo stesso nome del pulsante, con la causale e la nota della fetta 2. In
@@ -178,8 +165,7 @@ da esportare» offre:
 - «Tutti gli account da sospendere (N)», se il file precedente è andato perso.
 
 Stesse colonne obbligatorie, con password `****` (Google mantiene quella attuale), più
-`New Status [UPLOAD ONLY]` = `Suspended`; `Recovery Email` e `Change Password at Next
-Sign-In` vuote. Il file si chiama `sospensione-<iniziativa>-<data>.csv`. Esito: «File
+`New Status [UPLOAD ONLY]` = `Suspended`; `Change Password at Next Sign-In` vuota. Il file si chiama `sospensione-<iniziativa>-<data>.csv`. Esito: «File
 salvato. Caricalo su Google e poi elimina gli account dalla console.»
 
 **Chiusura dell'anno.** Gli pseudonimi si distruggono e questo file non si può più
@@ -209,7 +195,7 @@ modello e parametri.
 Come nella fetta 2, il file si ricontrolla riga per riga e **non si salva** se
 qualcosa non torna: intestazione e numero di colonne esatti; colonne non usate
 vuote; indirizzo che è uno pseudonimo dell'iniziativa; nome uguale al primo gruppo di
-**quella** riga; cognome, unità, mail di recupero, stato e cambio password uguali ai
+**quella** riga; cognome, unità, stato e cambio password uguali ai
 valori attesi, gli stessi su ogni riga; password valida, oppure `****` nella
 sospensione.
 
@@ -218,7 +204,7 @@ sospensione.
 Dettaglio e modulo mostrano il link alla guida `google-workspace`
 ([regole](informazioni.md#24-guide)). La guida copre: unità organizzativa ed età, servizi attivi solo lì,
 rubrica e condivisione, conservazione delle conversazioni, regione dei dati per
-edizione, caricamento del file, casella di recupero, richieste di verifica all'accesso, sospensione ed
+edizione, caricamento del file, richieste di verifica all'accesso, sospensione ed
 eliminazione.
 
 ## 8. Dati e API
@@ -243,7 +229,9 @@ essere vuoti, altrimenti `fields.template_params`. Per `google-workspace`:
 |---|---|
 | `services` | Da 1 a 2 valori diversi tra `gemini` e `gemini-notebook`; si salvano in quest'ordine |
 | `org_unit`, `account_label` | §3 e §4, dopo trim |
-| `recovery_email` | Facoltativa, §4.1; si salva sempre, vuota se manca |
+
+Un `recovery_email` salvato da una versione di prova resta nei dati ma non si usa: sparisce
+alla prima modifica dei parametri. Inviarlo è un errore, come ogni campo sconosciuto.
 
 Sono obbligatori `requires_initial_password` vero, `id_format` diverso da `base32`,
 `id_prefix` con la regola di §3 e `id_suffix` nella forma `@dominio`: l'errore è nel campo
@@ -314,9 +302,6 @@ export function proposedAccountLabel(initiativeName: string): string;
 export function domainError(text: string): string | null;
 export function orgUnitError(text: string): string | null;
 export function accountLabelError(text: string): string | null;
-export function recoveryEmailError(
-  text: string, o: { format: AiIdFormat; prefix: string; suffix: string },
-): string | null;
 export function prefixError(text: string): string | null;
 // google-file.ts
 export const GOOGLE_HEADER: string; // without CRLF nor BOM
@@ -330,8 +315,8 @@ Il CSV della fetta 2 resta dov'è e vale per le iniziative senza modello.
 Dalla specifica, senza leggere il codice. Oltre ai casi normali:
 
 - unitari dei file: valori noti, ogni alterazione di §6.3 rifiutata, compreso il
-  nome di un'altra riga e una mail di recupero diversa su una sola riga; cognome e
-  mail di recupero che cercano di aggiungere colonne;
+  nome di un'altra riga e una mail di recupero su una sola riga o su tutte; cognome
+  che cerca di aggiungere colonne;
 - API: parametri non validi, modello non modificabile, i quattro `scope` e i loro stati,
   nuova password che rimette l'account tra quelli da esportare, rinnovo alla chiusura;
 - `test/nonrejoin`: elenco delle rotte invariato;
@@ -341,20 +326,12 @@ Dalla specifica, senza leggere il codice. Oltre ai casi normali:
 
 ## 11. Da verificare prima del rilascio
 
-Con tre account finti su una console Google vera, due con la stessa mail di recupero
-e uno senza:
+Con account finti su una console Google vera:
 
 1. caricamento di un file con le colonne facoltative vuote;
 2. accenti nel cognome, con il BOM;
 3. sospensione con password `****`;
-4. che cosa chiede Google al primo accesso e se i due indirizzi di §5 sono giusti;
-5. se con la mail di recupero Google smette di chiedere telefono o email, confrontando
-   i due account che ce l'hanno con il terzo;
-6. dove arrivano i codici di verifica e se il messaggio dice per quale account sono.
-
-La prova non dice se Google accetta la stessa mail di recupero su centinaia di
-account: va cercato nella sua documentazione o provato con la prima classe vera. Se
-la prova 5 non mostra vantaggi, il campo si toglie prima del rilascio.
+4. che cosa chiede Google al primo accesso e se i due indirizzi di §5 sono giusti.
 
 ## 12. Ordine di lavoro
 
