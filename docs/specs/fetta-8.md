@@ -321,7 +321,7 @@ per tutte le iniziative: la checklist tecnica (§15.4), la dichiarazione da firm
   partner tecnologico» e la nota «È un partner tecnologico anche chi fa solo
   assistenza, se può accedere ai dati.» All'inizio nessuna è selezionata;
 - con «La scuola»: «La scheda conterrà un'auto-attestazione della scuola, che firma
-  il Dirigente Scolastico. Il decreto non prevede questo caso: chiedi prima il parere
+  il Dirigente Scolastico. Chiedi prima il parere
   dell'RPD.»;
 - con «Un partner tecnologico»: «La scheda conterrà la dichiarazione del partner, che
   la firma.» e i campi «Denominazione», «Codice fiscale o partita IVA», «Sede»,

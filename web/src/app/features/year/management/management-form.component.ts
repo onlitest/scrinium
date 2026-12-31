@@ -59,7 +59,7 @@ import {
         @case ('school') {
           <p>
             La scheda conterrà un'auto-attestazione della scuola, che firma il Dirigente Scolastico.
-            Il decreto non prevede questo caso: chiedi prima il parere dell'RPD.
+            Chiedi prima il parere dell'RPD.
           </p>
         }
         @case ('partner') {

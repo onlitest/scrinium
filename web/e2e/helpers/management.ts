@@ -12,7 +12,7 @@ const OPTIONS: Record<Manager, string> = {
 /** What the sheet will contain, shown with each option. */
 const CONSEQUENCES: Record<Manager, string> = {
   school:
-    "La scheda conterrà un'auto-attestazione della scuola, che firma il Dirigente Scolastico. Il decreto non prevede questo caso: chiedi prima il parere dell'RPD.",
+    "La scheda conterrà un'auto-attestazione della scuola, che firma il Dirigente Scolastico. Chiedi prima il parere dell'RPD.",
   partner: 'La scheda conterrà la dichiarazione del partner, che la firma.',
 };
 export const PARTNER_FIELDS = {
