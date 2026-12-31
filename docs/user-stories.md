@@ -284,7 +284,7 @@ Regole valide per tutte le storie:
 - [ ] Il riquadro nella dashboard si nasconde con un clic e non torna.
 - [ ] Per far sapere che si usa Scrinium si compila un modulo sul sito: l'app non dice chi la usa.
 - [ ] Un errore si segnala per email, senza account, oppure su GitHub; la pagina spiega la differenza e ricorda di non scrivere dati personali.
-- [ ] La pagina dice che il programma è sviluppato con l'aiuto dell'intelligenza artificiale e rivisto da persone.
+- [ ] La pagina dice che il programma è sviluppato con l'aiuto dell'intelligenza artificiale e revisionato da persone reali.
 
 > Vedi la [specifica](specs/informazioni.md).
 

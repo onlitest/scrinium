@@ -48,7 +48,8 @@ Per tutti gli utenti con la sessione aperta, anche se aspettano ancora le chiavi
    per più classi.» Link «Onlitest per le scuole».
 
    Sotto: «Il programma è sviluppato con l'aiuto dell'intelligenza artificiale. Il
-   processo di ingegnerizzazione e il risultato finale sono rivisti da persone.»
+   processo di ingegnerizzazione e il risultato finale sono comunque revisionati e
+   rifiniti da persone reali.»
 4. **Facci sapere che usi Scrinium.** «Sapere chi usa il programma ci aiuta a
    decidere su che cosa lavorare nei prossimi sviluppi. Scrinium non ci dice
    chi lo usa: se vuoi, puoi segnalarcelo.» Link «Compila il modulo sul sito» e,

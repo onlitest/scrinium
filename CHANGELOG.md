@@ -49,7 +49,7 @@ versione e la usa come testo della release.
   disattiva da «Informazioni»; Scrinium non invia la versione in uso né altri dati.
 - I nomi delle colonne restano visibili mentre si scorre una tabella.
 - La pagina «Informazioni» dice che Scrinium è sviluppato con l'aiuto
-  dell'intelligenza artificiale e rivisto da persone.
+  dell'intelligenza artificiale e revisionato da persone reali.
 
 ### Modificato
 - Testi più precisi in tutta l'app e nei PDF, per esempio «chiedere il parere

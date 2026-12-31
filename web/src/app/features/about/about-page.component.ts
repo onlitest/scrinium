@@ -67,7 +67,8 @@ import { UpdateSettingsComponent } from '../updates/update-settings.component';
       <p><a appExternalLink [href]="schools">Onlitest per le scuole</a></p>
       <p>
         Il programma è sviluppato con l'aiuto dell'intelligenza artificiale. Il processo di
-        ingegnerizzazione e il risultato finale sono rivisti da persone.
+        ingegnerizzazione e il risultato finale sono comunque revisionati e rifiniti da persone
+        reali.
       </p>
     </section>
     <section class="card" aria-labelledby="about-contact">

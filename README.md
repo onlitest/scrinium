@@ -64,7 +64,8 @@ documenti prodotti, sicurezza, sviluppo, CI e user story.
 ## Come è sviluppato
 
 Scrinium è sviluppato con l'aiuto dell'intelligenza artificiale. Il processo di
-ingegnerizzazione e il risultato finale sono rivisti da persone.
+ingegnerizzazione e il risultato finale sono comunque revisionati e rifiniti da
+persone reali.
 
 ## Repository
 
